@@ -1,0 +1,22 @@
+# One NVIDIA L4, with an L40S as the fallback when the L4 is out of stock.
+schema = "scaleway-client/v1"
+kind = "hardware"
+name = "gpu-l4"
+version = "1.0.0"
+description = "One NVIDIA L4 (24 GB), falling back to one L40S (48 GB)"
+tags = ["gpu", "inference"]
+
+[requirements]
+min_vcpus = 8
+min_memory_gb = 48
+min_gpus = 1
+gpu_model = "L4"
+min_disk_gb = 50
+
+# Ordered fallback. One attempt per candidate.
+[[candidates]]
+type = "L4-1-24G"
+
+[[candidates]]
+type = "L40S-1-48G"
+note = "larger and more expensive than the L4; used only when the L4 is unavailable"

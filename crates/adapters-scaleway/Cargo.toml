@@ -1,0 +1,29 @@
+[package]
+name = "scwc-adapters-scaleway"
+description = "Upstream Scaleway MCP adapter: discovery, verified registry, typed operations (spec section 3)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+scwc-domain.workspace = true
+scwc-application.workspace = true
+async-trait.workspace = true
+rmcp = { workspace = true, features = ["client", "transport-child-process", "transport-async-rw"] }
+rust_decimal.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+scwc-test-support.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

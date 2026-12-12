@@ -1,0 +1,1304 @@
+[
+  {
+    "name": "account_project_get",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project-id": {
+          "type": "string",
+          "description": "Project ID to use. If none is passed the default project ID will be used"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "billing_consumption_list",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "billing-period": {
+          "type": "string",
+          "description": "Filter by the billing period in the YYYY-MM format. If it is empty the current billing period will be used as default"
+        },
+        "category-name": {
+          "type": "string",
+          "description": "Filter by name of a Category as they are shown in the invoice (Compute, Network, Observability)"
+        },
+        "order-by": {
+          "type": "string",
+          "description": "Order consumptions list in the response by their update date",
+          "enum": [
+            "updated_at_desc",
+            "updated_at_asc",
+            "category_name_desc",
+            "category_name_asc"
+          ]
+        },
+        "organization-id": {
+          "type": "string",
+          "description": "Organization ID to use. If none is passed the default organization ID will be used"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "Project ID to use. If none is passed the default project ID will be used"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "block_snapshot_create",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the snapshot"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "Project ID to use. If none is passed the default project ID will be used"
+        },
+        "public": {
+          "type": "string",
+          "description": "Public snapshots can be used by anyone to create a volume from."
+        },
+        "tags.{index}": {
+          "type": "string",
+          "description": "List of tags assigned to the snapshot"
+        },
+        "volume-id": {
+          "type": "string",
+          "description": "UUID of the volume to snapshot"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "required": [
+        "volume-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "block_snapshot_delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "snapshot-id": {
+          "type": "string",
+          "description": "UUID of the snapshot"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "required": [
+        "snapshot-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "block_snapshot_get",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "snapshot-id": {
+          "type": "string",
+          "description": "UUID of the snapshot"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "required": [
+        "snapshot-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "block_snapshot_list",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "include-deleted": {
+          "type": "string",
+          "description": "Display deleted snapshots not erased yet"
+        },
+        "name": {
+          "type": "string",
+          "description": "Filter snapshots by their names"
+        },
+        "order-by": {
+          "type": "string",
+          "description": "Criteria to use when ordering the list",
+          "enum": [
+            "created_at_asc",
+            "created_at_desc",
+            "name_asc",
+            "name_desc"
+          ]
+        },
+        "organization-id": {
+          "type": "string",
+          "description": "Filter by Organization ID"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "Filter by Project ID"
+        },
+        "tags.{index}": {
+          "type": "string",
+          "description": "Filter by tags. Only snapshots with one or more matching tags will be returned"
+        },
+        "volume-id": {
+          "type": "string",
+          "description": "Filter snapshots by the ID of the original volume"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3",
+            "all"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "block_volume_create",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from-empty.size": {
+          "type": "string",
+          "description": "Volume size in bytes, with a granularity of 1 GB (10^9 bytes)"
+        },
+        "from-snapshot.size": {
+          "type": "string",
+          "description": "Volume size in bytes, with a granularity of 1 GB (10^9 bytes)"
+        },
+        "from-snapshot.snapshot-id": {
+          "type": "string",
+          "description": "Source snapshot from which volume will be created"
+        },
+        "kms-key-id": {
+          "type": "string",
+          "description": "UUID of the KMS key used to protect the volume's encryption"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the volume"
+        },
+        "perf-iops": {
+          "type": "string",
+          "description": "The maximum IO/s expected, according to the different options available in stock (`5000 | 15000`)"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "Project ID to use. If none is passed the default project ID will be used"
+        },
+        "tags.{index}": {
+          "type": "string",
+          "description": "List of tags assigned to the volume"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "perf-iops"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "block_volume_delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "volume-id": {
+          "type": "string",
+          "description": "UUID of the volume"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "required": [
+        "volume-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "block_volume_get",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "volume-id": {
+          "type": "string",
+          "description": "UUID of the volume"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "required": [
+        "volume-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "block_volume_list",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "include-deleted": {
+          "type": "string",
+          "description": "Display deleted volumes not erased yet"
+        },
+        "name": {
+          "type": "string",
+          "description": "Filter the return volumes by their names"
+        },
+        "order-by": {
+          "type": "string",
+          "description": "Criteria to use when ordering the list",
+          "enum": [
+            "created_at_asc",
+            "created_at_desc",
+            "name_asc",
+            "name_desc"
+          ]
+        },
+        "organization-id": {
+          "type": "string",
+          "description": "Filter by Organization ID"
+        },
+        "product-resource-id": {
+          "type": "string",
+          "description": "Filter by a product resource ID linked to this volume (such as an Instance ID)"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "Filter by Project ID"
+        },
+        "tags.{index}": {
+          "type": "string",
+          "description": "Filter by tags. Only volumes with one or more matching tags will be returned"
+        },
+        "volume-ids.{index}": {
+          "type": "string",
+          "description": "Filter by volume IDs"
+        },
+        "volume-type": {
+          "type": "string",
+          "description": "Filter by volume type"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3",
+            "all"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "block_volume_update",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "When defined, is the new name of the volume"
+        },
+        "perf-iops": {
+          "type": "string",
+          "description": "The maximum IO/s expected, according to the different options available in stock (`5000 | 15000`)"
+        },
+        "size": {
+          "type": "string",
+          "description": "Optional field for increasing the size of a volume (size must be equal or larger than the current one)"
+        },
+        "tags.{index}": {
+          "type": "string",
+          "description": "List of tags assigned to the volume"
+        },
+        "volume-id": {
+          "type": "string",
+          "description": "UUID of the volume"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "required": [
+        "volume-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_ip_attach",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ip": {
+          "type": "string",
+          "description": "IP or UUID of the IP."
+        },
+        "server-id": {
+          "type": "string",
+          "description": "UUID of the server to attach the IP to"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "ip",
+        "server-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_ip_create",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "organization-id": {
+          "type": "string",
+          "description": "Organization ID to use. If none is passed the default organization ID will be used"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "Project ID to use. If none is passed the default project ID will be used"
+        },
+        "server": {
+          "type": "string",
+          "description": "UUID of the Instance you want to attach the IP to"
+        },
+        "tags.{index}": {
+          "type": "string",
+          "description": "Tags of the IP"
+        },
+        "type": {
+          "type": "string",
+          "description": "IP type to reserve (either 'routed_ipv4' or 'routed_ipv6')",
+          "enum": [
+            "unknown_iptype",
+            "routed_ipv4",
+            "routed_ipv6"
+          ]
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_ip_delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ip": {
+          "type": "string",
+          "description": "ID or address of the IP to delete"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "ip"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_ip_get",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ip": {
+          "type": "string",
+          "description": "IP ID or address to get"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "ip"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_ip_list",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "detached": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "Filter on the IP address (Works as a LIKE operation on the IP address)"
+        },
+        "organization-id": {
+          "type": "string",
+          "description": "Organization ID in which the IPs are reserved"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "Project ID in which the IPs are reserved"
+        },
+        "server": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "string",
+          "description": "Filter IPs with these exact tags (to filter with several tags, use commas to separate them)"
+        },
+        "type": {
+          "type": "string",
+          "description": "Filter on the IP Mobility IP type (whose value should be either 'routed_ipv4' or 'routed_ipv6')"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "all"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server-type_get",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server-type_list",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "page-size": {
+          "type": "string",
+          "description": "Number of server types to return per page"
+        },
+        "page-token": {
+          "type": "string",
+          "description": "Token for pagination"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server_attach-volume",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "boot": {
+          "type": "string"
+        },
+        "server-id": {
+          "type": "string"
+        },
+        "volume-id": {
+          "type": "string"
+        },
+        "volume-type": {
+          "type": "string",
+          "enum": [
+            "unknown_volume_type",
+            "l_ssd",
+            "b_ssd",
+            "sbs_volume"
+          ]
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "server-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server_create",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "additional-volumes.{index}": {
+          "type": "string",
+          "description": "Additional local and block volumes attached to your server"
+        },
+        "admin-password-encryption-ssh-key-id": {
+          "type": "string",
+          "description": "ID of the IAM SSH Key used to encrypt generated admin password. Required when creating a windows server."
+        },
+        "boot-type": {
+          "type": "string",
+          "description": "The boot type to use, if empty the local boot will be used. Will be overwritten to bootscript if bootscript-id is set.",
+          "enum": [
+            "local",
+            "bootscript",
+            "rescue"
+          ]
+        },
+        "cloud-init": {
+          "type": "string",
+          "description": "The cloud-init script to use"
+        },
+        "dynamic-ip-required": {
+          "type": "string",
+          "description": "Define if a dynamic IPv4 is required for the Instance. If server has no IPv4, a dynamic one will be allocated."
+        },
+        "image": {
+          "type": "string",
+          "description": "Image ID or label of the server"
+        },
+        "ip": {
+          "type": "string",
+          "description": "Either an IP, an IP ID, ('new', 'ipv4', 'ipv6' or 'both') to create new IPs, 'dynamic' to use a dynamic IP or 'none' for no public IP (new | ipv4 | ipv6 | both | dynamic | none | <id> | <address>)"
+        },
+        "ipv6": {
+          "type": "string",
+          "description": "Enable IPv6, to be used with routed-ip-enabled=false"
+        },
+        "name": {
+          "type": "string",
+          "description": "Server name"
+        },
+        "organization-id": {
+          "type": "string",
+          "description": "Organization ID to use. If none is passed the default organization ID will be used"
+        },
+        "placement-group-id": {
+          "type": "string",
+          "description": "The placement group ID in which the server has to be created"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "Project ID to use. If none is passed the default project ID will be used"
+        },
+        "root-volume": {
+          "type": "string",
+          "description": "Local root volume of the server"
+        },
+        "security-group-id": {
+          "type": "string",
+          "description": "The security group ID used for this server"
+        },
+        "stopped": {
+          "type": "string",
+          "description": "Do not start server after its creation"
+        },
+        "tags.{index}": {
+          "type": "string",
+          "description": "Server tags"
+        },
+        "type": {
+          "type": "string",
+          "description": "Server commercial type (help: https://www.scaleway.com/en/docs/compute/instances/reference-content/choosing-instance-type/)"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "image",
+        "type"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server_delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "force-shutdown": {
+          "type": "string",
+          "description": "Force shutdown of the instance server before deleting it"
+        },
+        "server-id": {
+          "type": "string"
+        },
+        "with-ip": {
+          "type": "string",
+          "description": "Delete the IP attached to the server"
+        },
+        "with-volumes": {
+          "type": "string",
+          "description": "Delete the volumes attached to the server",
+          "enum": [
+            "none",
+            "local",
+            "block",
+            "root",
+            "all"
+          ]
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "server-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server_detach-volume",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "server-id": {
+          "type": "string"
+        },
+        "volume-id": {
+          "type": "string"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "server-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server_get",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "server-id": {
+          "type": "string",
+          "description": "UUID of the Instance you want to get"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "server-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server_list",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "commercial-type": {
+          "type": "string",
+          "description": "List Instances of this commercial type"
+        },
+        "name": {
+          "type": "string",
+          "description": "Filter Instances by name (eg. \"server1\" will return \"server100\" and \"server1\" but not \"foo\")"
+        },
+        "order": {
+          "type": "string",
+          "description": "Define the order of the returned servers",
+          "enum": [
+            "creation_date_desc",
+            "creation_date_asc",
+            "modification_date_desc",
+            "modification_date_asc"
+          ]
+        },
+        "organization-id": {
+          "type": "string",
+          "description": "List only Instances of this Organization ID"
+        },
+        "private-ip": {
+          "type": "string",
+          "description": "List Instances by private_ip"
+        },
+        "private-network": {
+          "type": "string",
+          "description": "List Instances in this Private Network"
+        },
+        "private-networks": {
+          "type": "string",
+          "description": "List Instances from the given Private Networks (use commas to separate them)"
+        },
+        "private-nic-mac-address": {
+          "type": "string",
+          "description": "List Instances associated with the given private NIC MAC address"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "List only Instances of this Project ID"
+        },
+        "servers": {
+          "type": "string",
+          "description": "List Instances from these server ids (use commas to separate them)"
+        },
+        "state": {
+          "type": "string",
+          "description": "List Instances in this state",
+          "enum": [
+            "running",
+            "stopped",
+            "stopped in place",
+            "starting",
+            "stopping",
+            "locked"
+          ]
+        },
+        "tags": {
+          "type": "string",
+          "description": "List Instances with these exact tags (to filter with several tags, use commas to separate them)"
+        },
+        "with-ip": {
+          "type": "string",
+          "description": "List Instances by IP (both private_ip and public_ip are supported)"
+        },
+        "without-ip": {
+          "type": "string",
+          "description": "List Instances that are not attached to a public IP"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "all"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server_start",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "server-id": {
+          "type": "string",
+          "description": "ID of the server to start"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "required": [
+        "server-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_server_stop",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "server-id": {
+          "type": "string",
+          "description": "ID of the server to stop"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1",
+            "it-mil-2",
+            "it-mil-3"
+          ]
+        }
+      },
+      "required": [
+        "server-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_volume_delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "volume-id": {
+          "type": "string",
+          "description": "ID of the volume to delete"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "volume-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_volume_get",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "volume-id": {
+          "type": "string",
+          "description": "ID of the volume to retrieve"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "required": [
+        "volume-id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "instance_volume_list",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Filter by volume name"
+        },
+        "order-by": {
+          "type": "string",
+          "description": "Field to order the results by",
+          "enum": [
+            "created_at_desc",
+            "created_at_asc",
+            "updated_at_desc",
+            "updated_at_asc"
+          ]
+        },
+        "page-size": {
+          "type": "string",
+          "description": "Number of items to return per page"
+        },
+        "page-token": {
+          "type": "string",
+          "description": "Token for pagination"
+        },
+        "project-id": {
+          "type": "string",
+          "description": "Project ID to use. If none is passed the default project ID will be used"
+        },
+        "tags.{index}": {
+          "type": "string",
+          "description": "Filter by tags"
+        },
+        "volume-ids.{index}": {
+          "type": "string",
+          "description": "Filter by specific volume IDs"
+        },
+        "volume-type": {
+          "type": "string",
+          "description": "Filter by volume type",
+          "enum": [
+            "unknown_volume_type",
+            "l_ssd",
+            "scratch"
+          ]
+        },
+        "zone": {
+          "type": "string",
+          "description": "Zone to target. If none is passed will use default zone from the config",
+          "enum": [
+            "fr-par-1",
+            "fr-par-2",
+            "fr-par-3",
+            "nl-ams-1",
+            "nl-ams-2",
+            "nl-ams-3",
+            "pl-waw-1",
+            "pl-waw-2",
+            "pl-waw-3",
+            "it-mil-1"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+]

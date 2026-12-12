@@ -1,0 +1,39 @@
+# Gemma on one L4 (L40S as the fallback).
+# Suspending releases the runtime: a snapshot is kept, the GPU server is
+# deleted, and only the snapshot bills.
+# NOT live-validated end to end. On 12 December 2026 the snap installed on
+# an L4 with this image but saw 0 MiB of VRAM: the image ships a
+# compute-only NVIDIA driver, and snapd exposes the driver to snaps only
+# when the GL library of the same version is installed. See
+# docs/live-validation.md. `inference-gemma-cpu` is the validated variant,
+# and `qwen36-gpu` shows the driver step that makes a GPU visible to a snap.
+schema = "scaleway-client/v1"
+kind = "service"
+name = "inference-gemma"
+version = "1.0.0"
+description = "Gemma inference on one NVIDIA L4"
+tags = ["gpu", "inference"]
+hardware = "gpu-l4"
+application = "inference-gemma"
+
+[base]
+# Not the default Ubuntu 26.04: Scaleway publishes no 26.04 GPU image yet.
+image = "ubuntu_noble_gpu_os_12"
+# The image default leaves about 12 GiB free; the snap needs 20 GiB.
+disk_gb = 80
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"
+
+[policy]
+max_runtime_secs = 28800
+idle_timeout_secs = 1800
+lease_secs = 14400
+suspend_mode = "release"
+reuse = true
+max_instances = 1
+
+[budget]
+max_hourly_price = { amount = "1.50", currency = "EUR" }
+max_cost_per_deployment = { amount = "10.00", currency = "EUR" }

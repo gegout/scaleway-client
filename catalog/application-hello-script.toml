@@ -1,0 +1,31 @@
+# The smallest scripted application: two steps and a command health check.
+# `script` is a local path next to this manifest. Its content is read when
+# the manifest is registered, so the registered application is
+# self-contained.
+schema = "scaleway-client/v1"
+kind = "application"
+name = "hello-script"
+version = "1.0.0"
+description = "Writes a greeting file; shows install steps and a command health check"
+tags = ["demo", "script"]
+
+[env]
+GREETING_FILE = "/opt/hello/greeting"
+
+[[install.steps]]
+name = "write-greeting"
+script = "hello.sh"
+sudo = true
+timeout_secs = 120
+
+[[install.steps]]
+name = "show-greeting"
+run = "cat \"$GREETING_FILE\""
+timeout_secs = 30
+
+[[health]]
+name = "greeting-exists"
+kind = "command"
+run = "test -s \"$GREETING_FILE\""
+retries = 5
+interval_secs = 2

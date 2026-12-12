@@ -1,0 +1,178 @@
+{
+  "marker_support": {
+    "ip_tags": false,
+    "server_tags": false,
+    "snapshot_tags": false,
+    "volume_tags": false
+  },
+  "notes": [
+    "expected contracts come from scaleway-cli v2.68.0 source and command reference (not verified against a running server)",
+    "server tags cannot be set through the discovered schema; the ownership marker is carried by the resource name"
+  ],
+  "operations": [
+    {
+      "group": "scope",
+      "op": "scope_project_get",
+      "status": "supported",
+      "tool": "account_project_get"
+    },
+    {
+      "group": "products",
+      "op": "products_list",
+      "status": "supported",
+      "tool": "instance_server-type_list"
+    },
+    {
+      "group": "products",
+      "op": "products_availability",
+      "status": "supported",
+      "tool": "instance_server-type_get"
+    },
+    {
+      "group": "inventory",
+      "op": "server_list",
+      "status": "supported",
+      "tool": "instance_server_list"
+    },
+    {
+      "group": "inventory",
+      "op": "server_get",
+      "status": "supported",
+      "tool": "instance_server_get"
+    },
+    {
+      "group": "server",
+      "op": "server_create",
+      "status": "supported",
+      "tool": "instance_server_create"
+    },
+    {
+      "group": "server",
+      "op": "server_start",
+      "status": "supported",
+      "tool": "instance_server_start"
+    },
+    {
+      "group": "server",
+      "op": "server_stop",
+      "status": "supported",
+      "tool": "instance_server_stop"
+    },
+    {
+      "group": "server",
+      "op": "server_delete",
+      "status": "supported",
+      "tool": "instance_server_delete"
+    },
+    {
+      "group": "server",
+      "op": "server_attach_volume",
+      "status": "supported",
+      "tool": "instance_server_attach-volume"
+    },
+    {
+      "group": "server",
+      "op": "server_detach_volume",
+      "status": "supported",
+      "tool": "instance_server_detach-volume"
+    },
+    {
+      "group": "ip",
+      "op": "ip_list",
+      "status": "supported",
+      "tool": "instance_ip_list"
+    },
+    {
+      "group": "ip",
+      "op": "ip_get",
+      "status": "supported",
+      "tool": "instance_ip_get"
+    },
+    {
+      "group": "ip",
+      "op": "ip_allocate",
+      "status": "supported",
+      "tool": "instance_ip_create"
+    },
+    {
+      "group": "ip",
+      "op": "ip_attach",
+      "status": "supported",
+      "tool": "instance_ip_attach"
+    },
+    {
+      "group": "ip",
+      "op": "ip_delete",
+      "status": "supported",
+      "tool": "instance_ip_delete"
+    },
+    {
+      "group": "snapshot",
+      "op": "snapshot_list",
+      "status": "supported",
+      "tool": "block_snapshot_list"
+    },
+    {
+      "group": "snapshot",
+      "op": "snapshot_get",
+      "status": "supported",
+      "tool": "block_snapshot_get"
+    },
+    {
+      "group": "snapshot",
+      "op": "snapshot_create",
+      "status": "supported",
+      "tool": "block_snapshot_create"
+    },
+    {
+      "group": "snapshot",
+      "op": "snapshot_delete",
+      "status": "supported",
+      "tool": "block_snapshot_delete"
+    },
+    {
+      "group": "volume",
+      "op": "volume_list",
+      "status": "supported",
+      "tool": "block_volume_list"
+    },
+    {
+      "group": "volume",
+      "op": "volume_get",
+      "status": "supported",
+      "tool": "block_volume_get"
+    },
+    {
+      "group": "volume",
+      "op": "volume_restore",
+      "status": "supported",
+      "tool": "block_volume_create"
+    },
+    {
+      "group": "volume",
+      "op": "volume_delete",
+      "status": "supported",
+      "tool": "block_volume_delete"
+    },
+    {
+      "group": "volume",
+      "op": "volume_label",
+      "status": "supported",
+      "tool": "block_volume_update"
+    },
+    {
+      "group": "billing",
+      "op": "billing_consumption",
+      "status": "supported",
+      "tool": "billing_consumption_list"
+    }
+  ],
+  "protocol_revision": "2026-07-28",
+  "resource_templates_discovered": 0,
+  "resources_discovered": 22,
+  "schema_hash": "58966a735671c89407f6f3b1af00d467d81da5fcd4029e2673b7ca3ce1abaf76",
+  "scw_path": "<repository>/.tools/scw",
+  "scw_version": "2.68.0",
+  "server_name": "scaleway-mcp",
+  "tools_discovered": 93
+}

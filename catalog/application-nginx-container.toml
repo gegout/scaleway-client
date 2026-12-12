@@ -1,0 +1,40 @@
+# Nginx in an OCI container. The engine installs docker.io with apt when
+# docker is missing.
+schema = "scaleway-client/v1"
+kind = "application"
+name = "nginx-container"
+version = "1.0.0"
+description = "Nginx web server in a Docker container, published on port 8080"
+tags = ["web", "container", "demo"]
+
+[[install.containers]]
+name = "web"
+image = "docker.io/library/nginx:1.27"
+ports = ["8080:80"]
+restart = "unless-stopped"
+
+[start]
+run = "docker start web"
+
+[stop]
+run = "docker stop web"
+
+[[health]]
+name = "http"
+kind = "http"
+port = 8080
+path = "/"
+expect_status = 200
+retries = 30
+interval_secs = 5
+
+[[endpoints]]
+name = "web"
+scheme = "http"
+port = 8080
+base_path = "/"
+protocol = "http"
+
+[capture]
+supported = true
+prepare = "sync"

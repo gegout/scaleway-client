@@ -1,0 +1,26 @@
+schema = "scaleway-client/v1"
+kind = "service"
+name = "inference-gemma-cpu"
+version = "1.0.0"
+description = "Gemma 3 inference on a 4-core CPU instance; the API listens on loopback, reach it with `service exec` or `service tunnel`"
+tags = ["inference", "openai", "cpu"]
+application = "inference-gemma-cpu"
+
+[[candidates]]
+type = "POP2-4C-16G"
+
+[base]
+image = "ubuntu_resolute"   # Ubuntu 26.04, the default base
+disk_gb = 40
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"
+
+[policy]
+max_runtime_secs = 7200
+idle_timeout_secs = 1800
+lease_secs = 3600
+suspend_mode = "stop"
+reuse = true
+max_instances = 1

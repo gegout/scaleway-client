@@ -1,0 +1,1188 @@
+NAMESPACE                RESOURCE                   VERB                        TOOL NAME                                      SHORT
+account                  project                    create                      account_project_create                         Create a new Project for an Organization
+account                  project                    delete                      account_project_delete                         Delete an existing Project
+account                  project                    delete-with-resources       account_project_delete-with-resources          Delete an existing Project with all its resources
+account                  project                    get                         account_project_get                            Get an existing Project
+account                  project                    list                        account_project_list                           List all Projects of an Organization
+account                  project                    list-resources              account_project_list-resources                 List all resources across all zones
+account                  project                    update                      account_project_update                         Update Project
+annotations              binding                    create                      annotations_binding_create                     Attach a value to a resource. Fails if the resource already has a value for this key.
+annotations              binding                    delete                      annotations_binding_delete                     Detach an annotation from a resource.
+annotations              binding                    delete-all-matching-srn     annotations_binding_delete-all-matching-srn    (Deprecated) Delete ALL bindings associated with a Scaleway Resource Name.
+annotations              binding                    delete-all-matching-value   annotations_binding_delete-all-matching-value  (Deprecated) Delete ALL bindings associated with a value.
+annotations              binding                    list                        annotations_binding_list                       List all bindings, or filter by Scaleway Resource Name or value ID. Response order by ID.
+annotations              key                        create                      annotations_key_create                         Create an annotation key.
+annotations              key                        delete                      annotations_key_delete                         Delete a key definition. Fails if the key has any associated values.
+annotations              key                        get                         annotations_key_get                            Retrieve a specific key.
+annotations              key                        list                        annotations_key_list                           List all keys, sorted alphabetically by name.
+annotations              key                        update                      annotations_key_update                         Update name or description. All associated resources will immediately display the new name.
+annotations              key-value                  list                        annotations_key-value_list                     List all keys and values for an organization, sorted alphabetically by key name and value name.
+annotations              value                      create                      annotations_value_create                       Add a value definition to a key.
+annotations              value                      delete                      annotations_value_delete                       Delete a value definition. Fails if the value is currently bound to any resource.
+annotations              value                      delete-all-matching-key     annotations_value_delete-all-matching-key      (Deprecated) Delete ALL values associated with a key. Fails if any of these values are currently bound to any resource.
+annotations              value                      get                         annotations_value_get                          Retrieve a specific value.
+annotations              value                      list                        annotations_value_list                         List all values, sorted alphabetically by name.
+annotations              value                      update                      annotations_value_update                       Update name or description.
+apple-silicon            os                         get                         apple-silicon_os_get                           Get an Operating System (OS)
+apple-silicon            os                         list                        apple-silicon_os_list                          List all Operating Systems (OS)
+apple-silicon            private-network            add                         apple-silicon_private-network_add              Add a server to a Private Network
+apple-silicon            private-network            delete                      apple-silicon_private-network_delete           Delete a Private Network
+apple-silicon            private-network            list                        apple-silicon_private-network_list             List the Private Networks of a server
+apple-silicon            private-network            set                         apple-silicon_private-network_set              Set multiple Private Networks on a server
+apple-silicon            runner                     create                      apple-silicon_runner_create                    Create a new runner configuration
+apple-silicon            runner                     delete                      apple-silicon_runner_delete                    Create a new runner configuration
+apple-silicon            runner                     get                         apple-silicon_runner_get                       Retrieve a runner configuration
+apple-silicon            runner                     list                        apple-silicon_runner_list                      List runner configurations associated with a server
+apple-silicon            runner                     update                      apple-silicon_runner_update                    Create a new runner configuration
+apple-silicon            server                     create                      apple-silicon_server_create                    Create a server
+apple-silicon            server                     delete                      apple-silicon_server_delete                    Delete a server
+apple-silicon            server                     get                         apple-silicon_server_get                       Get a server
+apple-silicon            server                     list                        apple-silicon_server_list                      List all servers
+apple-silicon            server                     reboot                      apple-silicon_server_reboot                    Reboot a server
+apple-silicon            server                     reinstall                   apple-silicon_server_reinstall                 Reinstall a server
+apple-silicon            server                     update                      apple-silicon_server_update                    Update a server
+apple-silicon            server                     wait                        apple-silicon_server_wait                      Wait for a server to reach a stable state
+apple-silicon            server-type                get                         apple-silicon_server-type_get                  Get a server type
+apple-silicon            server-type                list                        apple-silicon_server-type_list                 List server types
+audit-trail              event                      list                        audit-trail_event_list                         List events
+audit-trail              product                    list                        audit-trail_product_list                       Retrieve the list of Scaleway resources for which you have Audit Trail events
+autoscaling              alerts                     list                        autoscaling_alerts_list                        List autoscaling group alerts
+autoscaling              group                      create                      autoscaling_group_create                       Create an autoscaling group
+autoscaling              group                      delete                      autoscaling_group_delete                       Delete an autoscaling group
+autoscaling              group                      get                         autoscaling_group_get                          Get an autoscaling group
+autoscaling              group                      list                        autoscaling_group_list                         List autoscaling groups
+autoscaling              group                      refresh                     autoscaling_group_refresh                      Refresh an autoscaling group
+autoscaling              group                      update                      autoscaling_group_update                       Update an autoscaling group
+autoscaling              logs                       list                        autoscaling_logs_list                          List autoscaling group logs
+autoscaling              servers                    list                        autoscaling_servers_list                       List autoscaling group servers
+baremetal                bmc                        get                         baremetal_bmc_get                              Get BMC access
+baremetal                bmc                        start                       baremetal_bmc_start                            Start BMC access
+baremetal                bmc                        stop                        baremetal_bmc_stop                             Stop BMC access
+baremetal                offer                      get                         baremetal_offer_get                            Get offer
+baremetal                offer                      list                        baremetal_offer_list                           List offers
+baremetal                options                    add                         baremetal_options_add                          Add server option
+baremetal                options                    delete                      baremetal_options_delete                       Delete server option
+baremetal                options                    get                         baremetal_options_get                          Get option
+baremetal                options                    list                        baremetal_options_list                         List options
+baremetal                os                         get                         baremetal_os_get                               Get OS with an ID
+baremetal                os                         list                        baremetal_os_list                              List available OSes
+baremetal                partitioning-schemas       get-default                 baremetal_partitioning-schemas_get-default     Get default partitioning schema
+baremetal                partitioning-schemas       validate                    baremetal_partitioning-schemas_validate        Validate client partitioning schema
+baremetal                private-network            add                         baremetal_private-network_add                  Add a server to a Private Network
+baremetal                private-network            delete                      baremetal_private-network_delete               Delete a Private Network
+baremetal                private-network            list                        baremetal_private-network_list                 List the Private Networks of a server
+baremetal                private-network            set                         baremetal_private-network_set                  Set multiple Private Networks on a server
+baremetal                server                     add-flexible-ip             baremetal_server_add-flexible-ip               Attach a new flexible IP to a server
+baremetal                server                     batch-create                baremetal_server_batch-create                  Create multiple Elastic Metal servers
+baremetal                server                     create                      baremetal_server_create                        Create an Elastic Metal server
+baremetal                server                     delete                      baremetal_server_delete                        Delete an Elastic Metal server
+baremetal                server                     get                         baremetal_server_get                           Get a specific Elastic Metal server
+baremetal                server                     get-metrics                 baremetal_server_get-metrics                   Return server metrics
+baremetal                server                     install                     baremetal_server_install                       Install an Elastic Metal server
+baremetal                server                     list                        baremetal_server_list                          List Elastic Metal servers for an Organization
+baremetal                server                     list-events                 baremetal_server_list-events                   List server events
+baremetal                server                     reboot                      baremetal_server_reboot                        Reboot an Elastic Metal server
+baremetal                server                     start                       baremetal_server_start                         Start an Elastic Metal server
+baremetal                server                     stop                        baremetal_server_stop                          Stop an Elastic Metal server
+baremetal                server                     update                      baremetal_server_update                        Update an Elastic Metal server
+baremetal                server                     update-ip                   baremetal_server_update-ip                     Update IP
+baremetal                server                     wait                        baremetal_server_wait                          Wait for a server to reach a stable state (delivery and installation)
+baremetal                settings                   list                        baremetal_settings_list                        List all settings
+baremetal                settings                   update                      baremetal_settings_update                      Update setting
+billing                  budget                     create                      billing_budget_create                          Create a new budget.
+billing                  budget                     delete                      billing_budget_delete                          Delete a budget.
+billing                  budget                     get                         billing_budget_get                             Fetch a budget.
+billing                  budget                     list                        billing_budget_list                            List your budgets, filtering by `organization_id`.
+billing                  budget                     update                      billing_budget_update                          Update a budget.
+billing                  budget-alert               create                      billing_budget-alert_create                    Create a new budget alert.
+billing                  budget-alert               delete                      billing_budget-alert_delete                    Delete a budget alert.
+billing                  budget-alert               update                      billing_budget-alert_update                    Update a budget alert.
+billing                  budget-alert-notification  create                      billing_budget-alert-notification_create       Create a new budget alert notification.
+billing                  budget-alert-notification  delete                      billing_budget-alert-notification_delete       Delete a budget alert notification.
+billing                  budget-alert-notification  update                      billing_budget-alert-notification_update       Update a budget alert notification.
+billing                  charge                     list                        billing_charge_list                            List charges
+billing                  consumption                list                        billing_consumption_list                       Get monthly consumption
+billing                  consumption                list-taxes                  billing_consumption_list-taxes                 Get monthly consumption taxes
+billing                  discount                   list                        billing_discount_list                          List discounts
+billing                  invoice                    download                    billing_invoice_download                       Download an invoice
+billing                  invoice                    export                      billing_invoice_export                         Export invoices
+billing                  invoice                    get                         billing_invoice_get                            Get an invoice
+billing                  invoice                    list                        billing_invoice_list                           List invoices
+billing                  invoice                    list-discount-lines         billing_invoice_list-discount-lines            List discount lines
+billing                  invoice                    list-lines                  billing_invoice_list-lines                     List invoice lines
+block                    snapshot                   create                      block_snapshot_create                          Create a snapshot of a volume
+block                    snapshot                   delete                      block_snapshot_delete                          Delete a snapshot
+block                    snapshot                   export-to-object-storage    block_snapshot_export-to-object-storage        Export a snapshot to a Scaleway Object Storage bucket
+block                    snapshot                   get                         block_snapshot_get                             Get a snapshot
+block                    snapshot                   import-from-object-storage  block_snapshot_import-from-object-storage      Import a snapshot from a Scaleway Object Storage bucket
+block                    snapshot                   list                        block_snapshot_list                            List all snapshots
+block                    snapshot                   update                      block_snapshot_update                          Update a snapshot
+block                    snapshot                   wait                        block_snapshot_wait                            Wait for snapshot to reach a stable state
+block                    volume                     create                      block_volume_create                            Create a volume
+block                    volume                     delete                      block_volume_delete                            Delete a detached volume
+block                    volume                     get                         block_volume_get                               Get a volume
+block                    volume                     list                        block_volume_list                              List volumes
+block                    volume                     update                      block_volume_update                            Update a volume
+block                    volume                     wait                        block_volume_wait                              Wait for volume to reach a stable state
+block                    volume-type                list                        block_volume-type_list                         List volume types
+cockpit                  alert-manager              disable                     cockpit_alert-manager_disable                  Disable the Alert manager
+cockpit                  alert-manager              enable                      cockpit_alert-manager_enable                   Enable the Alert manager
+cockpit                  alert-manager              get                         cockpit_alert-manager_get                      Get the Alert manager
+cockpit                  contact-point              create                      cockpit_contact-point_create                   Create a contact point
+cockpit                  contact-point              delete                      cockpit_contact-point_delete                   Delete a contact point
+cockpit                  contact-point              list                        cockpit_contact-point_list                     List contact points
+cockpit                  data-source                create                      cockpit_data-source_create                     Create a data source
+cockpit                  data-source                delete                      cockpit_data-source_delete                     Delete a data source
+cockpit                  data-source                get                         cockpit_data-source_get                        Get a data source
+cockpit                  data-source                list                        cockpit_data-source_list                       List data sources
+cockpit                  data-source                update                      cockpit_data-source_update                     Update a data source
+cockpit                  grafana                    get                         cockpit_grafana_get                            Get your Cockpit's Grafana
+cockpit                  grafana                    sync-data-sources           cockpit_grafana_sync-data-sources              Synchronize Grafana data sources
+cockpit                  grafana-user               create                      cockpit_grafana-user_create                    (Deprecated) EOL 2026-01-20
+cockpit                  grafana-user               delete                      cockpit_grafana-user_delete                    (Deprecated) EOL 2026-01-20
+cockpit                  grafana-user               list                        cockpit_grafana-user_list                      (Deprecated) EOL 2026-01-20
+cockpit                  grafana-user               reset-password              cockpit_grafana-user_reset-password            (Deprecated) EOL 2026-01-20
+cockpit                  plan                       get                         cockpit_plan_get                               Get current plan
+cockpit                  plan                       list                        cockpit_plan_list                              List plan types
+cockpit                  plan                       select                      cockpit_plan_select                            Apply a pricing plan
+cockpit                  product-dashboards         get                         cockpit_product-dashboards_get                 Get Scaleway resource dashboard
+cockpit                  product-dashboards         list                        cockpit_product-dashboards_list                List Scaleway resources dashboards
+cockpit                  test-alert                 trigger                     cockpit_test-alert_trigger                     Trigger a test alert
+cockpit                  token                      create                      cockpit_token_create                           Create a token
+cockpit                  token                      delete                      cockpit_token_delete                           Delete a token
+cockpit                  token                      get                         cockpit_token_get                              Get a token
+cockpit                  token                      list                        cockpit_token_list                             List tokens
+cockpit                  usage-overview             get                         cockpit_usage-overview_get                     Get data source usage overview
+container                container                  cockpit                     container_container_cockpit                    Open the Cockpit Grafana dashboard for this container
+container                container                  create                      container_container_create                     Create a new container in a namespace.
+container                container                  delete                      container_container_delete                     Delete the container associated with the specified ID.
+container                container                  get                         container_container_get                        Get the container associated with the specified ID.
+container                container                  get-private-endpoint-ca     container_container_get-private-endpoint-ca    Get the private endpoint certificate authority.
+container                container                  list                        container_container_list                       List all containers the caller can access (read permission).
+container                container                  logs                        container_container_logs                       Show container logs
+container                container                  redeploy                    container_container_redeploy                   Redeploy a container
+container                container                  update                      container_container_update                     Update the container associated with the specified ID.
+container                deploy                     -                           container_deploy                               Deploy a container
+container                domain                     create                      container_domain_create                        Create a new custom domain for the container with the specified ID.
+container                domain                     delete                      container_domain_delete                        Delete the custom domain associated with the specified ID.
+container                domain                     get                         container_domain_get                           Get the custom domain associated with the specified ID.
+container                domain                     list                        container_domain_list                          List all custom domains the caller can access (read permission).
+container                domain                     update                      container_domain_update                        Update the domain associated with the specified ID.
+container                namespace                  create                      container_namespace_create                     Create a new namespace.
+container                namespace                  delete                      container_namespace_delete                     Delete the namespace associated with the specified ID.
+container                namespace                  get                         container_namespace_get                        Get the namespace associated with the specified ID.
+container                namespace                  list                        container_namespace_list                       List all namespaces the caller can access (read permission).
+container                namespace                  update                      container_namespace_update                     Update the namespace associated with the specified ID.
+container                token                      create                      container_token_create                         Create a new revocable token
+container                token                      delete                      container_token_delete                         Delete a token
+container                token                      get                         container_token_get                            Get a token
+container                token                      list                        container_token_list                           List all tokens
+container                trigger                    create                      container_trigger_create                       Create a new trigger for the container with the specified ID.
+container                trigger                    delete                      container_trigger_delete                       Delete the trigger associated with the specified ID.
+container                trigger                    get                         container_trigger_get                          Get the trigger associated with the specified ID.
+container                trigger                    list                        container_trigger_list                         List all triggers the caller can access (read permission).
+container                trigger                    update                      container_trigger_update                       Update the trigger associated with the specified ID.
+datalab                  cluster-version            list                        datalab_cluster-version_list                   List datalab resources
+datalab                  datalab                    create                      datalab_datalab_create                         Create datalab resources
+datalab                  datalab                    delete                      datalab_datalab_delete                         Delete datalab resources
+datalab                  datalab                    get                         datalab_datalab_get                            Get datalab resources
+datalab                  datalab                    list                        datalab_datalab_list                           List datalab resources
+datalab                  datalab                    update                      datalab_datalab_update                         Update datalab resources
+datalab                  node-type                  list                        datalab_node-type_list                         List datalab resources
+datalab                  notebook-version           list                        datalab_notebook-version_list                  List datalab resources
+dataviz                  deployment                 create                      dataviz_deployment_create                      Create a new DataViz deployment
+dataviz                  deployment                 delete                      dataviz_deployment_delete                      Delete a DataViz deployment
+dataviz                  deployment                 get                         dataviz_deployment_get                         Retrieve a specific DataViz deployment
+dataviz                  deployment                 list                        dataviz_deployment_list                        Retrieve a list of DataViz deployments
+dataviz                  deployment                 update                      dataviz_deployment_update                      Update a DataViz deployment
+dataviz                  deployment                 upgrade                     dataviz_deployment_upgrade                     Upgrade a DataViz deployment
+dataviz                  endpoint                   create                      dataviz_endpoint_create                        Create a new endpoint for a deployment
+dataviz                  endpoint                   delete                      dataviz_endpoint_delete                        Delete an existing endpoint
+dataviz                  node-type                  list                        dataviz_node-type_list                         Retrieve a list of available node types
+dataviz                  user                       create                      dataviz_user_create                            Create a new user
+dataviz                  user                       delete                      dataviz_user_delete                            Delete an existing user
+dataviz                  user                       list                        dataviz_user_list                              Retrieve a list of deployment users
+dataviz                  user                       update                      dataviz_user_update                            Update an existing user
+dataviz                  version                    list                        dataviz_version_list                           List available DataViz versions
+datawarehouse            database                   create                      datawarehouse_database_create                  Create a new database within a deployment
+datawarehouse            database                   delete                      datawarehouse_database_delete                  Delete a database from a deployment
+datawarehouse            database                   list                        datawarehouse_database_list                    List databases within a deployment
+datawarehouse            deployment                 cockpit                     datawarehouse_deployment_cockpit               Open the Cockpit Grafana dashboard for this data warehouse
+datawarehouse            deployment                 create                      datawarehouse_deployment_create                Create a deployment
+datawarehouse            deployment                 delete                      datawarehouse_deployment_delete                Delete a deployment
+datawarehouse            deployment                 get                         datawarehouse_deployment_get                   Get a deployment
+datawarehouse            deployment                 get-certificate             datawarehouse_deployment_get-certificate       Get deployment TLS certificate
+datawarehouse            deployment                 list                        datawarehouse_deployment_list                  List deployments
+datawarehouse            deployment                 update                      datawarehouse_deployment_update                Update a deployment
+datawarehouse            endpoint                   create                      datawarehouse_endpoint_create                  Create a new endpoint for a deployment
+datawarehouse            endpoint                   delete                      datawarehouse_endpoint_delete                  Delete an endpoint from a deployment
+datawarehouse            preset                     list                        datawarehouse_preset_list                      List available presets
+datawarehouse            user                       create                      datawarehouse_user_create                      Create a new user for a deployment
+datawarehouse            user                       delete                      datawarehouse_user_delete                      Delete a user from a deployment
+datawarehouse            user                       list                        datawarehouse_user_list                        List users associated with a deployment
+datawarehouse            user                       update                      datawarehouse_user_update                      Update an existing user for a deployment
+datawarehouse            version                    list                        datawarehouse_version_list                     List available ClickHouse® versions
+dns                      certificate                create                      dns_certificate_create                         Create or get the DNS zone's TLS certificate
+dns                      certificate                delete                      dns_certificate_delete                         Delete a TLS certificate
+dns                      certificate                get                         dns_certificate_get                            Get a DNS zone's TLS certificate
+dns                      certificate                list                        dns_certificate_list                           List a user's TLS certificates
+dns                      record                     add                         dns_record_add                                 Add a new DNS record
+dns                      record                     bulk-update                 dns_record_bulk-update                         Update records within a DNS zone
+dns                      record                     clear                       dns_record_clear                               Clear records within a DNS zone
+dns                      record                     delete                      dns_record_delete                              Delete a DNS record
+dns                      record                     import                      dns_record_import                              Import many DNS records from a file
+dns                      record                     list                        dns_record_list                                List records within a DNS zone
+dns                      record                     list-nameservers            dns_record_list-nameservers                    List name servers within a DNS zone
+dns                      record                     set                         dns_record_set                                 Update a DNS record
+dns                      record                     update-nameservers          dns_record_update-nameservers                  Update name servers within a DNS zone
+dns                      tsig-key                   delete                      dns_tsig-key_delete                            Delete the DNS zone's TSIG key
+dns                      tsig-key                   get                         dns_tsig-key_get                               Get the DNS zone's TSIG key
+dns                      version                    diff                        dns_version_diff                               Access differences from a specific DNS zone version
+dns                      version                    list                        dns_version_list                               List versions of a DNS zone
+dns                      version                    restore                     dns_version_restore                            Restore a DNS zone version
+dns                      version                    show                        dns_version_show                               List records from a given version of a specific DNS zone
+dns                      zone                       clone                       dns_zone_clone                                 Clone a DNS zone
+dns                      zone                       create                      dns_zone_create                                Create a DNS zone
+dns                      zone                       delete                      dns_zone_delete                                Delete a DNS zone
+dns                      zone                       export                      dns_zone_export                                Export a raw DNS zone
+dns                      zone                       import                      dns_zone_import                                Import a raw DNS zone
+dns                      zone                       list                        dns_zone_list                                  List DNS zones
+dns                      zone                       refresh                     dns_zone_refresh                               Refresh a DNS zone
+dns                      zone                       update                      dns_zone_update                                Update a DNS zone
+domain                   contact                    check-compatibility         domain_contact_check-compatibility             Check if contacts are compatible with a domain or a TLD
+domain                   contact                    get                         domain_contact_get                             Get a contact
+domain                   contact                    list                        domain_contact_list                            List contacts
+domain                   contact                    update                      domain_contact_update                          Update contact
+domain                   domain                     disable-auto-renew          domain_domain_disable-auto-renew               Disable auto renew
+domain                   domain                     disable-dnssec              domain_domain_disable-dnssec                   Disable a domain's DNSSEC
+domain                   domain                     enable-auto-renew           domain_domain_enable-auto-renew                Enable auto renew
+domain                   domain                     enable-dnssec               domain_domain_enable-dnssec                    Update domain DNSSEC
+domain                   domain                     get                         domain_domain_get                              Get domain
+domain                   domain                     get-auth-code               domain_domain_get-auth-code                    Get a domain's authorization code
+domain                   domain                     list                        domain_domain_list                             List domains
+domain                   domain                     list-renewable              domain_domain_list-renewable                   List domains that can be renewed
+domain                   domain                     lock-transfer               domain_domain_lock-transfer                    Lock the transfer of a domain
+domain                   domain                     search                      domain_domain_search                           Search available domains
+domain                   domain                     unlock-transfer             domain_domain_unlock-transfer                  Unlock the transfer of a domain
+domain                   domain                     update                      domain_domain_update                           Update a domain's contacts
+domain                   external-domain            delete                      domain_external-domain_delete                  Delete an external domain
+domain                   external-domain            register                    domain_external-domain_register                Register an external domain
+domain                   host                       create                      domain_host_create                             Create a hostname for a domain
+domain                   host                       delete                      domain_host_delete                             Delete a domain's hostname
+domain                   host                       list                        domain_host_list                               List a domain's hostnames
+domain                   host                       update                      domain_host_update                             Update a domain's hostname
+domain                   order                      buy                         domain_order_buy                               Purchase domains
+domain                   order                      renew                       domain_order_renew                             Renew domains
+domain                   order                      trade                       domain_order_trade                             Trade a domain's contact
+domain                   order                      transfer                    domain_order_transfer                          Transfer a domain
+domain                   task                       list                        domain_task_list                               List tasks
+domain                   task                       list-inbound-transfers      domain_task_list-inbound-transfers             List inbound domain transfers
+domain                   task                       retry-inbound-transfer      domain_task_retry-inbound-transfer             Retry the inbound transfer of a domain
+domain                   tld                        list                        domain_tld_list                                List TLD offers
+edge-services            backend-stage              create                      edge-services_backend-stage_create             Create backend stage
+edge-services            backend-stage              delete                      edge-services_backend-stage_delete             Delete backend stage
+edge-services            backend-stage              get                         edge-services_backend-stage_get                Get backend stage
+edge-services            backend-stage              list                        edge-services_backend-stage_list               List backend stages
+edge-services            backend-stage              update                      edge-services_backend-stage_update             Update backend stage
+edge-services            cache-stage                create                      edge-services_cache-stage_create               Create cache stage
+edge-services            cache-stage                delete                      edge-services_cache-stage_delete               Delete cache stage
+edge-services            cache-stage                get                         edge-services_cache-stage_get                  Get cache stage
+edge-services            cache-stage                list                        edge-services_cache-stage_list                 List cache stages
+edge-services            cache-stage                update                      edge-services_cache-stage_update               Update cache stage
+edge-services            dns-stage                  create                      edge-services_dns-stage_create                 Create DNS stage
+edge-services            dns-stage                  delete                      edge-services_dns-stage_delete                 Delete DNS stage
+edge-services            dns-stage                  get                         edge-services_dns-stage_get                    Get DNS stage
+edge-services            dns-stage                  list                        edge-services_dns-stage_list                   List DNS stages
+edge-services            dns-stage                  update                      edge-services_dns-stage_update                 Update DNS stage
+edge-services            pipeline                   create                      edge-services_pipeline_create                  Create pipeline
+edge-services            pipeline                   delete                      edge-services_pipeline_delete                  Delete pipeline
+edge-services            pipeline                   get                         edge-services_pipeline_get                     Get pipeline
+edge-services            pipeline                   list                        edge-services_pipeline_list                    List pipelines
+edge-services            pipeline                   list-head                   edge-services_pipeline_list-head               List Head stage for your pipeline.
+edge-services            pipeline                   set-head                    edge-services_pipeline_set-head                Configure a entry point to your pipeline. You must specify a `head stage` to form a stage-chain that goes all the way to the backend stage (origin), so the HTTP request will be processed according to the stages you created.
+edge-services            pipeline                   update                      edge-services_pipeline_update                  Update pipeline
+edge-services            plan                       delete                      edge-services_plan_delete                      Delete plan
+edge-services            plan                       get                         edge-services_plan_get                         Get plan
+edge-services            plan                       list                        edge-services_plan_list                        List plans
+edge-services            plan                       select                      edge-services_plan_select                      Select plan
+edge-services            purge-request              create                      edge-services_purge-request_create             Create purge request
+edge-services            purge-request              get                         edge-services_purge-request_get                Get purge request
+edge-services            purge-request              list                        edge-services_purge-request_list               List purge requests
+edge-services            route-rules                add                         edge-services_route-rules_add                  Add route rules
+edge-services            route-rules                list                        edge-services_route-rules_list                 List route rules
+edge-services            route-rules                set                         edge-services_route-rules_set                  Set route rules
+edge-services            route-stage                create                      edge-services_route-stage_create               Create route stage
+edge-services            route-stage                delete                      edge-services_route-stage_delete               Delete route stage
+edge-services            route-stage                get                         edge-services_route-stage_get                  Get route stage
+edge-services            route-stage                list                        edge-services_route-stage_list                 List route stages
+edge-services            route-stage                update                      edge-services_route-stage_update               Update route stage
+edge-services            tls-stage                  create                      edge-services_tls-stage_create                 Create TLS stage
+edge-services            tls-stage                  delete                      edge-services_tls-stage_delete                 Delete TLS stage
+edge-services            tls-stage                  get                         edge-services_tls-stage_get                    Get TLS stage
+edge-services            tls-stage                  list                        edge-services_tls-stage_list                   List TLS stages
+edge-services            tls-stage                  update                      edge-services_tls-stage_update                 Update TLS stage
+edge-services            waf-stage                  create                      edge-services_waf-stage_create                 Create WAF stage
+edge-services            waf-stage                  delete                      edge-services_waf-stage_delete                 Delete WAF stage
+edge-services            waf-stage                  get                         edge-services_waf-stage_get                    Get WAF stage
+edge-services            waf-stage                  list                        edge-services_waf-stage_list                   List WAF stages
+edge-services            waf-stage                  update                      edge-services_waf-stage_update                 Update WAF stage
+environmental-footprint  data                       get                         environmental-footprint_data_get               Retrieve detailed impact data
+environmental-footprint  report                     get                         environmental-footprint_report_get             Download PDF impact report
+environmental-footprint  report                     list                        environmental-footprint_report_list            Get available impact reports
+feedback                 bug                        -                           feedback_bug                                   Send a bug-report
+feedback                 feature                    -                           feedback_feature                               Send a feature request
+file                     attachment                 list                        file_attachment_list                           List filesystems attachments
+file                     filesystem                 create                      file_filesystem_create                         Create a new filesystem
+file                     filesystem                 delete                      file_filesystem_delete                         Delete a detached filesystem
+file                     filesystem                 get                         file_filesystem_get                            Get filesystem details
+file                     filesystem                 list                        file_filesystem_list                           List all filesystems
+file                     filesystem                 update                      file_filesystem_update                         Update filesystem properties
+file                     filesystem-type            list                        file_filesystem-type_list                      List filesystems types
+fip                      ip                         attach                      fip_ip_attach                                  Attach an existing flexible IP to a server
+fip                      ip                         create                      fip_ip_create                                  Create a new flexible IP
+fip                      ip                         delete                      fip_ip_delete                                  Delete an existing flexible IP
+fip                      ip                         detach                      fip_ip_detach                                  Detach an existing flexible IP from a server
+fip                      ip                         get                         fip_ip_get                                     Get an existing flexible IP
+fip                      ip                         list                        fip_ip_list                                    List flexible IPs
+fip                      ip                         update                      fip_ip_update                                  Update an existing flexible IP
+fip                      mac                        create                      fip_mac_create                                 Generate a virtual MAC address on an existing flexible IP
+fip                      mac                        delete                      fip_mac_delete                                 Detach a given virtual MAC address from an existing flexible IP
+fip                      mac                        duplicate                   fip_mac_duplicate                              Duplicate a virtual MAC address to another flexible IP
+fip                      mac                        move                        fip_mac_move                                   Relocate an existing virtual MAC address to a different flexible IP
+function                 cron                       create                      function_cron_create                           Create a new cron
+function                 cron                       delete                      function_cron_delete                           Delete an existing cron
+function                 cron                       get                         function_cron_get                              Get a cron
+function                 cron                       list                        function_cron_list                             List all crons
+function                 cron                       update                      function_cron_update                           Update an existing cron
+function                 deploy                     -                           function_deploy                                Deploy a function
+function                 domain                     create                      function_domain_create                         Create a domain name binding
+function                 domain                     delete                      function_domain_delete                         Delete a domain name binding
+function                 domain                     get                         function_domain_get                            Get a domain name binding
+function                 domain                     list                        function_domain_list                           List all domain name bindings
+function                 function                   cockpit                     function_function_cockpit                      Open the Cockpit Grafana dashboard for this function
+function                 function                   create                      function_function_create                       Create a new function
+function                 function                   delete                      function_function_delete                       Delete a function
+function                 function                   deploy                      function_function_deploy                       Deploy a function
+function                 function                   get                         function_function_get                          Get a function
+function                 function                   get-download-url            function_function_get-download-url             Get a download URL of a function
+function                 function                   get-upload-url              function_function_get-upload-url               Get an upload URL of a function
+function                 function                   list                        function_function_list                         List all your functions
+function                 function                   update                      function_function_update                       Update an existing function
+function                 namespace                  create                      function_namespace_create                      Create a new namespace
+function                 namespace                  delete                      function_namespace_delete                      Delete an existing namespace
+function                 namespace                  get                         function_namespace_get                         Get a namespace
+function                 namespace                  list                        function_namespace_list                        List all your namespaces
+function                 namespace                  update                      function_namespace_update                      Update an existing namespace
+function                 runtime                    list                        function_runtime_list                          List function runtimes
+function                 token                      create                      function_token_create                          Create a new revocable token
+function                 token                      delete                      function_token_delete                          Delete a token
+function                 token                      get                         function_token_get                             Get a token
+function                 token                      list                        function_token_list                            List all tokens
+function                 trigger                    create                      function_trigger_create                        Create a trigger
+function                 trigger                    delete                      function_trigger_delete                        Delete a trigger
+function                 trigger                    get                         function_trigger_get                           Get a trigger
+function                 trigger                    list                        function_trigger_list                          List all triggers
+function                 trigger                    update                      function_trigger_update                        Update a trigger
+help                     date                       -                           help_date                                      Get help about how date parsing works in the CLI
+help                     output                     -                           help_output                                    Get help about how the CLI output works
+iam                      api-key                    create                      iam_api-key_create                             Create an API key
+iam                      api-key                    delete                      iam_api-key_delete                             Delete an API key
+iam                      api-key                    get                         iam_api-key_get                                Get an API key
+iam                      api-key                    list                        iam_api-key_list                               List API keys
+iam                      api-key                    update                      iam_api-key_update                             Update an API key
+iam                      application                create                      iam_application_create                         Create a new application
+iam                      application                delete                      iam_application_delete                         Delete an application
+iam                      application                get                         iam_application_get                            Get a given application
+iam                      application                list                        iam_application_list                           List applications of an Organization
+iam                      application                update                      iam_application_update                         Update an application
+iam                      group                      add-member                  iam_group_add-member                           Add a user or an application to a group
+iam                      group                      add-members                 iam_group_add-members                          Add multiple users and applications to a group
+iam                      group                      create                      iam_group_create                               Create a group
+iam                      group                      delete                      iam_group_delete                               Delete a group
+iam                      group                      get                         iam_group_get                                  Get a group
+iam                      group                      list                        iam_group_list                                 List groups
+iam                      group                      remove-member               iam_group_remove-member                        Remove a user or an application from a group
+iam                      group                      set-members                 iam_group_set-members                          Overwrite users and applications of a group
+iam                      group                      update                      iam_group_update                               Update a group
+iam                      jwt                        delete                      iam_jwt_delete                                 Delete a JWT
+iam                      jwt                        get                         iam_jwt_get                                    Get a JWT
+iam                      jwt                        list                        iam_jwt_list                                   List JWTs
+iam                      log                        get                         iam_log_get                                    Get a log
+iam                      log                        list                        iam_log_list                                   List logs
+iam                      organization               enable-saml                 iam_organization_enable-saml                   Enable SAML Identity Provider for an Organization
+iam                      organization               enable-scim                 iam_organization_enable-scim                   Enable SCIM for an Organization
+iam                      organization               get-saml                    iam_organization_get-saml                      Get SAML Identity Provider configuration of an Organization
+iam                      organization               get-scim                    iam_organization_get-scim                      Get SCIM configuration of an Organization
+iam                      permission-set             list                        iam_permission-set_list                        List permission sets
+iam                      policy                     clone                       iam_policy_clone                               Clone a policy
+iam                      policy                     create                      iam_policy_create                              Create a new policy
+iam                      policy                     delete                      iam_policy_delete                              Delete a policy
+iam                      policy                     get                         iam_policy_get                                 Get an existing policy
+iam                      policy                     list                        iam_policy_list                                List policies of an Organization
+iam                      policy                     update                      iam_policy_update                              Update an existing policy
+iam                      rule                       create                      iam_rule_create                                Create a rule for a specific IAM policy
+iam                      rule                       delete                      iam_rule_delete                                Delete a rule for a specific IAM policy
+iam                      rule                       list                        iam_rule_list                                  List rules of a given policy
+iam                      rule                       update                      iam_rule_update                                Set rules of a given policy
+iam                      saml                       delete                      iam_saml_delete                                Disable SAML Identity Provider for an Organization
+iam                      saml                       update                      iam_saml_update                                Update SAML Identity Provider configuration
+iam                      saml-certificates          add                         iam_saml-certificates_add                      Add a SAML certificate
+iam                      saml-certificates          delete                      iam_saml-certificates_delete                   Delete a SAML certificate
+iam                      saml-certificates          list                        iam_saml-certificates_list                     List SAML certificates
+iam                      scim                       delete                      iam_scim_delete                                Disable SCIM for an Organization
+iam                      scim-tokens                create                      iam_scim-tokens_create                         Create a SCIM token
+iam                      scim-tokens                delete                      iam_scim-tokens_delete                         Delete a SCIM token
+iam                      scim-tokens                list                        iam_scim-tokens_list                           List SCIM tokens
+iam                      security-settings          get                         iam_security-settings_get                      Get security settings of an Organization
+iam                      security-settings          update                      iam_security-settings_update                   Update the security settings of an Organization
+iam                      ssh-key                    create                      iam_ssh-key_create                             Create an SSH key
+iam                      ssh-key                    delete                      iam_ssh-key_delete                             Delete an SSH key
+iam                      ssh-key                    get                         iam_ssh-key_get                                Get an SSH key
+iam                      ssh-key                    list                        iam_ssh-key_list                               List SSH keys
+iam                      ssh-key                    update                      iam_ssh-key_update                             Update an SSH key
+iam                      user                       create                      iam_user_create                                Create a new user
+iam                      user                       delete                      iam_user_delete                                Delete a guest user from an Organization
+iam                      user                       get                         iam_user_get                                   Get a given user
+iam                      user                       list                        iam_user_list                                  List users of an Organization
+iam                      user                       lock                        iam_user_lock                                  Lock a member
+iam                      user                       unlock                      iam_user_unlock                                Unlock a member
+iam                      user                       update                      iam_user_update                                Update a user
+iam                      user                       update-password             iam_user_update-password                       Update an user's password.
+iam                      user                       update-username             iam_user_update-username                       Update an user's username.
+inference                deployment                 create                      inference_deployment_create                    Create a deployment
+inference                deployment                 delete                      inference_deployment_delete                    Delete a deployment
+inference                deployment                 get                         inference_deployment_get                       Get a deployment
+inference                deployment                 get-certificate             inference_deployment_get-certificate           Get the CA certificate
+inference                deployment                 list                        inference_deployment_list                      List inference deployments
+inference                deployment                 update                      inference_deployment_update                    Update a deployment
+inference                endpoint                   create                      inference_endpoint_create                      Create an endpoint
+inference                endpoint                   delete                      inference_endpoint_delete                      Delete an endpoint
+inference                endpoint                   update                      inference_endpoint_update                      Update an endpoint
+inference                model                      delete                      inference_model_delete                         Delete a model
+inference                model                      get                         inference_model_get                            Get a model
+inference                model                      import                      inference_model_import                         Import a model
+inference                model                      list                        inference_model_list                           List models
+inference                model                      list-serverless             inference_model_list-serverless                List available serverless models
+inference                node-type                  list                        inference_node-type_list                       List available node types
+instance                 image                      create                      instance_image_create                          Create an Instance image
+instance                 image                      delete                      instance_image_delete                          Delete an Instance image
+instance                 image                      get                         instance_image_get                             Get an Instance image
+instance                 image                      list                        instance_image_list                            List Instance images
+instance                 image                      update                      instance_image_update                          Update image
+instance                 image                      wait                        instance_image_wait                            Wait for image to reach a stable state
+instance                 ip                         attach                      instance_ip_attach                             Attach an IP to a given server
+instance                 ip                         create                      instance_ip_create                             Reserve a flexible IP
+instance                 ip                         delete                      instance_ip_delete                             Delete a flexible IP
+instance                 ip                         detach                      instance_ip_detach                             Detach an ip from its server
+instance                 ip                         get                         instance_ip_get                                Get a flexible IP
+instance                 ip                         list                        instance_ip_list                               List all flexible IPs
+instance                 ip                         update                      instance_ip_update                             Update a flexible IP
+instance                 placement-group            create                      instance_placement-group_create                Create a placement group
+instance                 placement-group            delete                      instance_placement-group_delete                Delete a placement group
+instance                 placement-group            get                         instance_placement-group_get                   Get a placement group
+instance                 placement-group            get-servers                 instance_placement-group_get-servers           Get placement group servers
+instance                 placement-group            list                        instance_placement-group_list                  List placement groups
+instance                 placement-group            set                         instance_placement-group_set                   Set placement group
+instance                 placement-group            set-servers                 instance_placement-group_set-servers           Set placement group servers
+instance                 placement-group            update                      instance_placement-group_update                Update a placement group
+instance                 placement-group            update-servers              instance_placement-group_update-servers        Update placement group servers
+instance                 private-network-interface  create                      instance_private-network-interface_create      Create a private network interface
+instance                 private-network-interface  delete                      instance_private-network-interface_delete      Delete a private network interface
+instance                 private-network-interface  get                         instance_private-network-interface_get         Get a private network interface
+instance                 private-network-interface  list                        instance_private-network-interface_list        List private network interfaces
+instance                 private-network-interface  update                      instance_private-network-interface_update      Update a private network interface
+instance                 security-group             add-rules                   instance_security-group_add-rules              Add rules to a security group
+instance                 security-group             clear                       instance_security-group_clear                  Remove all rules of a security group
+instance                 security-group             create                      instance_security-group_create                 Create a security group
+instance                 security-group             create-rule                 instance_security-group_create-rule            Create rule
+instance                 security-group             delete                      instance_security-group_delete                 Delete a security group
+instance                 security-group             delete-rule                 instance_security-group_delete-rule            Delete rule
+instance                 security-group             delete-rules                instance_security-group_delete-rules           Delete rules from a security group
+instance                 security-group             get                         instance_security-group_get                    Get a security group
+instance                 security-group             get-rule                    instance_security-group_get-rule               Get rule
+instance                 security-group             list                        instance_security-group_list                   List security groups
+instance                 security-group             list-default-rules          instance_security-group_list-default-rules     Get default rules
+instance                 security-group             list-rules                  instance_security-group_list-rules             List rules
+instance                 security-group             set-rules                   instance_security-group_set-rules              Set all rules of a security group
+instance                 security-group             update                      instance_security-group_update                 Update a security group
+instance                 security-group             update-rule                 instance_security-group_update-rule            Update a security group rule
+instance                 server                     action                      instance_server_action                         Perform a raw API action on a server
+instance                 server                     attach-filesystem           instance_server_attach-filesystem              Attach a filesystem volume to an Instance
+instance                 server                     attach-ip                   instance_server_attach-ip                      Attach an IP to a server
+instance                 server                     attach-volume               instance_server_attach-volume                  Attach a volume to an Instance
+instance                 server                     backup                      instance_server_backup                         Backup server
+instance                 server                     cockpit                     instance_server_cockpit                        Open the Cockpit Grafana dashboard for this server
+instance                 server                     create                      instance_server_create                         Create server
+instance                 server                     delete                      instance_server_delete                         Delete server
+instance                 server                     detach-filesystem           instance_server_detach-filesystem              Detach a filesystem volume from an Instance
+instance                 server                     detach-ip                   instance_server_detach-ip                      Detach an IP from a server
+instance                 server                     detach-volume               instance_server_detach-volume                  Detach a volume from an Instance
+instance                 server                     enable-routed-ip            instance_server_enable-routed-ip               Migrate server to IP mobility
+instance                 server                     get                         instance_server_get                            Get an Instance
+instance                 server                     get-compatible-types        instance_server_get-compatible-types           List compatible Instance types
+instance                 server                     get-rdp-password            instance_server_get-rdp-password               Get your server rdp password and decrypt it using your ssh key
+instance                 server                     list                        instance_server_list                           List all Instances
+instance                 server                     list-actions                instance_server_list-actions                   List Instance actions
+instance                 server                     pause                       instance_server_pause                          Pause an Instance
+instance                 server                     reboot                      instance_server_reboot                         Reboot an Instance
+instance                 server                     standby                     instance_server_standby                        Put server in standby mode
+instance                 server                     start                       instance_server_start                          Start an Instance
+instance                 server                     stop                        instance_server_stop                           Stop an Instance
+instance                 server                     stop-and-delete             instance_server_stop-and-delete                Stop and delete an Instance
+instance                 server                     terminate                   instance_server_terminate                      Terminate server
+instance                 server                     update                      instance_server_update                         Update an Instance
+instance                 server                     wait                        instance_server_wait                           Wait for server to reach a stable state
+instance                 server-type                get                         instance_server-type_get                       Get availability
+instance                 server-type                list                        instance_server-type_list                      List Instance types
+instance                 snapshot                   create                      instance_snapshot_create                       Create a snapshot from a specified volume
+instance                 snapshot                   delete                      instance_snapshot_delete                       Delete a snapshot
+instance                 snapshot                   export-to-object-storage    instance_snapshot_export-to-object-storage     Export a snapshot to Object Storage
+instance                 snapshot                   get                         instance_snapshot_get                          Get a snapshot
+instance                 snapshot                   import-from-object-storage  instance_snapshot_import-from-object-storage   Import a snapshot from Object Storage
+instance                 snapshot                   list                        instance_snapshot_list                         List snapshots
+instance                 snapshot                   update                      instance_snapshot_update                       Update a snapshot
+instance                 snapshot                   wait                        instance_snapshot_wait                         Wait for snapshot to reach a stable state
+instance                 ssh                        add-key                     instance_ssh_add-key                           Add a public key to a server
+instance                 ssh                        fetch-keys                  instance_ssh_fetch-keys                        Fetch SSH keys from the console and install them on multiple servers
+instance                 ssh                        install-config              instance_ssh_install-config                    Install a ssh config with all your servers as host
+It generate hosts for instance servers, baremetal, apple-silicon and bastions
+instance         ssh                  list-keys                  instance_ssh_list-keys                        List manually added public keys
+instance         ssh                  remove-key                 instance_ssh_remove-key                       Remove a manually added public key from a server
+instance         template             check                      instance_template_check                       Check a template
+instance         template             create                     instance_template_create                      Create a template
+instance         template             create-server              instance_template_create-server               Create a server from a template
+instance         template             delete                     instance_template_delete                      Delete a template
+instance         template             delete-user-data           instance_template_delete-user-data            Delete template user data
+instance         template             get                        instance_template_get                         Get a template
+instance         template             get-cloud-init             instance_template_get-cloud-init              Get template cloud-init
+instance         template             get-user-data              instance_template_get-user-data               Get template user data
+instance         template             list                       instance_template_list                        List templates
+instance         template             list-user-data-keys        instance_template_list-user-data-keys         List template user data keys
+instance         template             set-cloud-init             instance_template_set-cloud-init              Set template cloud-init
+instance         template             set-user-data              instance_template_set-user-data               Set template user data
+instance         template             update                     instance_template_update                      Update a template
+instance         user-data            delete                     instance_user-data_delete                     Delete user data
+instance         user-data            get                        instance_user-data_get                        Get user data
+instance         user-data            get-cloud-init             instance_user-data_get-cloud-init             Get cloud-init user data
+instance         user-data            list                       instance_user-data_list                       List user data keys
+instance         user-data            set                        instance_user-data_set                        Add/set user data
+instance         user-data            set-cloud-init             instance_user-data_set-cloud-init             Set cloud-init user data
+instance         volume               create                     instance_volume_create                        Create a volume
+instance         volume               delete                     instance_volume_delete                        Delete a volume
+instance         volume               get                        instance_volume_get                           Get a volume
+instance         volume               list                       instance_volume_list                          List volumes
+instance         volume               update                     instance_volume_update                        Update a volume
+instance         volume               wait                       instance_volume_wait                          Wait for volume to reach a stable state
+instance         volume-type          list                       instance_volume-type_list                     List volume types
+interlink        connection           get                        interlink_connection_get                      Get a dedicated connection
+interlink        connection           list                       interlink_connection_list                     List dedicated connections
+interlink        link                 attach_policy              interlink_link_attach_policy                  Attach a routing policy
+interlink        link                 attach_vpc                 interlink_link_attach_vpc                     Attach a VPC
+interlink        link                 create                     interlink_link_create                         Create a link
+interlink        link                 delete                     interlink_link_delete                         Delete a link
+interlink        link                 detach_policy              interlink_link_detach_policy                  Detach a routing policy
+interlink        link                 detach_vpc                 interlink_link_detach_vpc                     Detach a VPC
+interlink        link                 disable_propagation        interlink_link_disable_propagation            Disable route propagation
+interlink        link                 enable_propagation         interlink_link_enable_propagation             Enable route propagation
+interlink        link                 get                        interlink_link_get                            Get a link
+interlink        link                 list                       interlink_link_list                           List links
+interlink        link                 update                     interlink_link_update                         Update a link
+interlink        partner              get                        interlink_partner_get                         Get a partner
+interlink        partner              list                       interlink_partner_list                        List available partners
+interlink        pop                  get                        interlink_pop_get                             Get a PoP
+interlink        pop                  list                       interlink_pop_list                            List PoPs
+interlink        routing-policy       create                     interlink_routing-policy_create               Create a routing policy
+interlink        routing-policy       delete                     interlink_routing-policy_delete               Delete a routing policy
+interlink        routing-policy       get                        interlink_routing-policy_get                  Get routing policy
+interlink        routing-policy       list                       interlink_routing-policy_list                 List routing policies
+interlink        routing-policy       update                     interlink_routing-policy_update               Update a routing policy
+iot              device               create                     iot_device_create                             Add a device
+iot              device               delete                     iot_device_delete                             Remove a device
+iot              device               disable                    iot_device_disable                            Disable a device
+iot              device               enable                     iot_device_enable                             Enable a device
+iot              device               get                        iot_device_get                                Get a device
+iot              device               get-certificate            iot_device_get-certificate                    Get a device's certificate
+iot              device               get-metrics                iot_device_get-metrics                        Get a device's metrics
+iot              device               list                       iot_device_list                               List devices
+iot              device               renew-certificate          iot_device_renew-certificate                  Renew a device certificate
+iot              device               set-certificate            iot_device_set-certificate                    Set a custom certificate on a device
+iot              device               update                     iot_device_update                             Update a device
+iot              hub                  create                     iot_hub_create                                Create a hub
+iot              hub                  delete                     iot_hub_delete                                Delete a hub
+iot              hub                  disable                    iot_hub_disable                               Disable a hub
+iot              hub                  enable                     iot_hub_enable                                Enable a hub
+iot              hub                  get                        iot_hub_get                                   Get a hub
+iot              hub                  get-ca                     iot_hub_get-ca                                Get the certificate authority of a hub
+iot              hub                  list                       iot_hub_list                                  List hubs
+iot              hub                  set-ca                     iot_hub_set-ca                                Set the certificate authority of a hub
+iot              hub                  update                     iot_hub_update                                Update a hub
+iot              network              create                     iot_network_create                            Create a new network
+iot              network              delete                     iot_network_delete                            Delete a Network
+iot              network              get                        iot_network_get                               Retrieve a specific network
+iot              network              list                       iot_network_list                              List the networks
+iot              route                create                     iot_route_create                              Create a route
+iot              route                delete                     iot_route_delete                              Delete a route
+iot              route                get                        iot_route_get                                 Get a route
+iot              route                list                       iot_route_list                                List routes
+iot              route                update                     iot_route_update                              Update a route
+ipam             ip                   attach                     ipam_ip_attach                                Attach private IP to custom resource
+ipam             ip                   create                     ipam_ip_create                                Reserve a new IP
+ipam             ip                   delete                     ipam_ip_delete                                Release an IP
+ipam             ip                   detach                     ipam_ip_detach                                Detach private IP from a custom resource
+ipam             ip                   get                        ipam_ip_get                                   Get an IP
+ipam             ip                   list                       ipam_ip_list                                  List existing IPs
+ipam             ip                   move                       ipam_ip_move                                  Move private IP to a custom resource
+ipam             ip                   update                     ipam_ip_update                                Update an IP
+ipam             ip-set               release                    ipam_ip-set_release                           Release ipam resources
+jobs             definition           cockpit                    jobs_definition_cockpit                       Open the Cockpit Grafana dashboard for this job definition
+jobs             definition           create                     jobs_definition_create                        Create a new job definition in a specified Project
+jobs             definition           delete                     jobs_definition_delete                        Delete an existing job definition by its unique identifier
+jobs             definition           get                        jobs_definition_get                           Get a job definition by its unique identifier
+jobs             definition           list                       jobs_definition_list                          List all your job definitions with filters
+jobs             definition           start                      jobs_definition_start                         Run an existing job definition using its unique identifier and create a new job run
+jobs             definition           update                     jobs_definition_update                        Update an existing job definition associated with the specified unique identifier
+jobs             run                  get                        jobs_run_get                                  Get a job run by its unique identifier
+jobs             run                  list                       jobs_run_list                                 List all job runs with filters
+jobs             run                  stop                       jobs_run_stop                                 Stop a job run using its unique identifier
+jobs             run                  wait                       jobs_run_wait                                 Wait for a job run to reach a stable state
+jobs             secret               create                     jobs_secret_create                            Create a secret reference within a job definition
+jobs             secret               delete                     jobs_secret_delete                            Delete a secret reference within a job definition
+jobs             secret               get                        jobs_secret_get                               Get a secret references within a job definition
+jobs             secret               list                       jobs_secret_list                              List secrets references within a job definition
+jobs             secret               update                     jobs_secret_update                            Update a secret reference within a job definition
+jobs             trigger              create                     jobs_trigger_create                           Create a trigger
+jobs             trigger              delete                     jobs_trigger_delete                           Delete a trigger
+jobs             trigger              get                        jobs_trigger_get                              Get a trigger
+jobs             trigger              list                       jobs_trigger_list                             List triggers of a job definition
+jobs             trigger              update                     jobs_trigger_update                           Update a trigger
+k8s              acl                  add                        k8s_acl_add                                   Add new ACLs
+k8s              acl                  delete                     k8s_acl_delete                                Delete an existing ACL
+k8s              acl                  list                       k8s_acl_list                                  List ACLs
+k8s              acl                  set                        k8s_acl_set                                   Set new ACLs
+k8s              cluster              cockpit                    k8s_cluster_cockpit                           Open the Cockpit Grafana dashboard for this cluster
+k8s              cluster              create                     k8s_cluster_create                            Create a new Cluster
+k8s              cluster              delete                     k8s_cluster_delete                            Delete a Cluster
+k8s              cluster              get                        k8s_cluster_get                               Get a Cluster
+k8s              cluster              list                       k8s_cluster_list                              List Clusters
+k8s              cluster              list-available-types       k8s_cluster_list-available-types              List available cluster types for a cluster
+k8s              cluster              list-available-versions    k8s_cluster_list-available-versions           List available versions for a Cluster
+k8s              cluster              reset-admin-token          k8s_cluster_reset-admin-token                 Reset the admin token of a Cluster
+k8s              cluster              set-type                   k8s_cluster_set-type                          Change the Cluster type
+k8s              cluster              update                     k8s_cluster_update                            Update a Cluster
+k8s              cluster              upgrade                    k8s_cluster_upgrade                           Upgrade a Cluster
+k8s              cluster              wait                       k8s_cluster_wait                              Wait for a cluster to reach a stable state
+k8s              cluster-type         list                       k8s_cluster-type_list                         List cluster types
+k8s              node                 delete                     k8s_node_delete                               Delete a Node in a Cluster
+k8s              node                 get                        k8s_node_get                                  Get a Node in a Cluster
+k8s              node                 list                       k8s_node_list                                 List Nodes in a Cluster
+k8s              node                 reboot                     k8s_node_reboot                               Reboot a Node in a Cluster
+k8s              node                 replace                    k8s_node_replace                              Replace a Node in a Cluster
+k8s              node                 wait                       k8s_node_wait                                 Wait for a node to reach a stable state
+k8s              pool                 create                     k8s_pool_create                               Create a new Pool in a Cluster
+k8s              pool                 delete                     k8s_pool_delete                               Delete a Pool in a Cluster
+k8s              pool                 get                        k8s_pool_get                                  Get a Pool in a Cluster
+k8s              pool                 get-userdata               k8s_pool_get-userdata                         Get a pool related user data
+k8s              pool                 list                       k8s_pool_list                                 List Pools in a Cluster
+k8s              pool                 list-userdata              k8s_pool_list-userdata                        List all user data related to a given pool.
+k8s              pool                 remove-label               k8s_pool_remove-label                         Remove a label from a Pool
+k8s              pool                 remove-startup-taint       k8s_pool_remove-startup-taint                 Remove a startup taint from a Pool
+k8s              pool                 remove-taint               k8s_pool_remove-taint                         Remove a taint from a Pool
+k8s              pool                 set-label                  k8s_pool_set-label                            Apply a label to a Pool
+k8s              pool                 set-startup-taint          k8s_pool_set-startup-taint                    Apply a startup taint to a Pool
+k8s              pool                 set-taint                  k8s_pool_set-taint                            Apply a taint to a Pool
+k8s              pool                 update                     k8s_pool_update                               Update a Pool in a Cluster
+k8s              pool                 upgrade                    k8s_pool_upgrade                              Upgrade a Pool in a Cluster
+k8s              pool                 wait                       k8s_pool_wait                                 Wait for a pool to reach a stable state
+k8s              version              get                        k8s_version_get                               Get a Version
+k8s              version              list                       k8s_version_list                              List all available Versions
+kafka            cluster              cockpit                    kafka_cluster_cockpit                         Open the Cockpit Grafana dashboard for this cluster
+kafka            cluster              create                     kafka_cluster_create                          Create a Kafka cluster
+kafka            cluster              delete                     kafka_cluster_delete                          Delete a Kafka cluster
+kafka            cluster              get                        kafka_cluster_get                             Get a Kafka cluster
+kafka            cluster              get-ca                     kafka_cluster_get-ca                          Get a Kafka cluster's certificate authority
+kafka            cluster              list                       kafka_cluster_list                            List Kafka clusters
+kafka            cluster              renew-ca                   kafka_cluster_renew-ca                        Renew the Kafka cluster's certificate authority
+kafka            cluster              update                     kafka_cluster_update                          Update a Kafka cluster
+kafka            endpoint             create                     kafka_endpoint_create                         Create a new Kafka cluster endpoint
+kafka            endpoint             delete                     kafka_endpoint_delete                         Delete a Kafka cluster endpoint
+kafka            node-type            list                       kafka_node-type_list                          List available node types
+kafka            users                list                       kafka_users_list                              List kafka resources
+kafka            users                update                     kafka_users_update                            Update kafka resources
+kafka            version              list                       kafka_version_list                            List Kafka versions
+keymanager       key                  create                     keymanager_key_create                         Create a key
+keymanager       key                  decrypt                    keymanager_key_decrypt                        Decrypt an encrypted payload
+keymanager       key                  delete                     keymanager_key_delete                         Delete a key
+keymanager       key                  delete-key-material        keymanager_key_delete-key-material            Delete key material
+keymanager       key                  disable                    keymanager_key_disable                        Disable key
+keymanager       key                  enable                     keymanager_key_enable                         Enable key
+keymanager       key                  encrypt                    keymanager_key_encrypt                        Encrypt a payload
+keymanager       key                  generate-data-key          keymanager_key_generate-data-key              Create a data encryption key
+keymanager       key                  get                        keymanager_key_get                            Get key metadata
+keymanager       key                  import-key-material        keymanager_key_import-key-material            Import key material
+keymanager       key                  list                       keymanager_key_list                           List keys
+keymanager       key                  protect                    keymanager_key_protect                        Apply key protection
+keymanager       key                  rotate                     keymanager_key_rotate                         Rotate a key
+keymanager       key                  unprotect                  keymanager_key_unprotect                      Remove key protection
+keymanager       key                  update                     keymanager_key_update                         Update a key
+lb               acl                  create                     lb_acl_create                                 Create an ACL for a given frontend
+lb               acl                  delete                     lb_acl_delete                                 Delete an ACL
+lb               acl                  get                        lb_acl_get                                    Get an ACL
+lb               acl                  list                       lb_acl_list                                   List ACLs for a given frontend
+lb               acl                  set                        lb_acl_set                                    Define all ACLs for a given frontend
+lb               acl                  update                     lb_acl_update                                 Update an ACL
+lb               backend              add-servers                lb_backend_add-servers                        Add a set of backend servers to a given backend
+lb               backend              create                     lb_backend_create                             Create a backend for a given Load Balancer
+lb               backend              delete                     lb_backend_delete                             Delete a backend of a given Load Balancer
+lb               backend              get                        lb_backend_get                                Get a backend of a given Load Balancer
+lb               backend              list                       lb_backend_list                               List the backends of a given Load Balancer
+lb               backend              list-statistics            lb_backend_list-statistics                    List backend server statistics
+lb               backend              remove-servers             lb_backend_remove-servers                     Remove a set of servers for a given backend
+lb               backend              set-servers                lb_backend_set-servers                        Define all backend servers for a given backend
+lb               backend              update                     lb_backend_update                             Update a backend of a given Load Balancer
+lb               backend              update-healthcheck         lb_backend_update-healthcheck                 Update a health check for a given backend
+lb               certificate          create                     lb_certificate_create                         Create an SSL/TLS certificate
+lb               certificate          delete                     lb_certificate_delete                         Delete an SSL/TLS certificate
+lb               certificate          get                        lb_certificate_get                            Get an SSL/TLS certificate
+lb               certificate          list                       lb_certificate_list                           List all SSL/TLS certificates on a given Load Balancer
+lb               certificate          update                     lb_certificate_update                         Update an SSL/TLS certificate
+lb               frontend             create                     lb_frontend_create                            Create a frontend in a given Load Balancer
+lb               frontend             delete                     lb_frontend_delete                            Delete a frontend
+lb               frontend             get                        lb_frontend_get                               Get a frontend
+lb               frontend             list                       lb_frontend_list                              List frontends of a given Load Balancer
+lb               frontend             update                     lb_frontend_update                            Update a frontend
+lb               ip                   create                     lb_ip_create                                  Create an IP address
+lb               ip                   delete                     lb_ip_delete                                  Delete an IP address
+lb               ip                   get                        lb_ip_get                                     Get an IP address
+lb               ip                   list                       lb_ip_list                                    List IP addresses
+lb               ip                   update                     lb_ip_update                                  Update an IP address
+lb               lb                   cockpit                    lb_lb_cockpit                                 Open the Cockpit Grafana dashboard for this load-balancer
+lb               lb                   create                     lb_lb_create                                  Create a Load Balancer
+lb               lb                   delete                     lb_lb_delete                                  Delete a Load Balancer
+lb               lb                   get                        lb_lb_get                                     Get a Load Balancer
+lb               lb                   get-stats                  lb_lb_get-stats                               Get usage statistics of a given Load Balancer
+lb               lb                   list                       lb_lb_list                                    List Load Balancers
+lb               lb                   migrate                    lb_lb_migrate                                 Migrate a Load Balancer
+lb               lb                   update                     lb_lb_update                                  Update a Load Balancer
+lb               lb                   wait                       lb_lb_wait                                    Wait for a load balancer to reach a stable state
+lb               lb-types             list                       lb_lb-types_list                              List all Load Balancer offer types
+lb               private-network      attach                     lb_private-network_attach                     Attach a Load Balancer to a Private Network
+lb               private-network      detach                     lb_private-network_detach                     Detach Load Balancer from Private Network
+lb               private-network      list                       lb_private-network_list                       List Private Networks attached to a Load Balancer
+lb               route                create                     lb_route_create                               Create a route
+lb               route                delete                     lb_route_delete                               Delete a route
+lb               route                get                        lb_route_get                                  Get a route
+lb               route                list                       lb_route_list                                 List all routes
+lb               route                update                     lb_route_update                               Update a route
+lb               subscriber           create                     lb_subscriber_create                          Create a subscriber
+lb               subscriber           delete                     lb_subscriber_delete                          Delete a subscriber
+lb               subscriber           get                        lb_subscriber_get                             Get a subscriber
+lb               subscriber           list                       lb_subscriber_list                            List all subscribers
+lb               subscriber           subscribe                  lb_subscriber_subscribe                       Subscribe a subscriber to alerts for a given Load Balancer
+lb               subscriber           unsubscribe                lb_subscriber_unsubscribe                     Unsubscribe a subscriber from alerts for a given Load Balancer
+lb               subscriber           update                     lb_subscriber_update                          Update a subscriber
+marketplace      category             get                        marketplace_category_get                      Get a specific category
+marketplace      category             list                       marketplace_category_list                     List existing image categories
+marketplace      image                get                        marketplace_image_get                         Get a specific marketplace image
+marketplace      image                list                       marketplace_image_list                        List marketplace images
+marketplace      local-image          get                        marketplace_local-image_get                   Get a specific local image by ID
+marketplace      local-image          list                       marketplace_local-image_list                  List local images from a specific image or version
+marketplace      version              get                        marketplace_version_get                       Get a specific image version
+marketplace      version              list                       marketplace_version_list                      List versions of an Image
+messageq         deployment           create                     messageq_deployment_create                    Create a new MessageQ deployment
+messageq         deployment           delete                     messageq_deployment_delete                    Delete a MessageQ deployment
+messageq         deployment           get                        messageq_deployment_get                       Retrieve a specific MessageQ deployment
+messageq         deployment           list                       messageq_deployment_list                      Retrieve a list of MessageQ deployments
+messageq         deployment           update                     messageq_deployment_update                    Update a MessageQ deployment
+messageq         deployment           upgrade                    messageq_deployment_upgrade                   Upgrade a MessageQ deployment
+messageq         endpoint             create                     messageq_endpoint_create                      Create a new endpoint for a deployment
+messageq         endpoint             delete                     messageq_endpoint_delete                      Delete an existing endpoint
+messageq         node-type            list                       messageq_node-type_list                       Retrieve a list of available node types
+messageq         user                 create                     messageq_user_create                          Create a new user
+messageq         user                 delete                     messageq_user_delete                          Delete an existing user
+messageq         user                 list                       messageq_user_list                            Retrieve a list of deployment users
+messageq         user                 update                     messageq_user_update                          Update an existing user
+messageq         version              list                       messageq_version_list                         List available MessageQ versions
+mnq              nats                 create-account             mnq_nats_create-account                       Create a NATS account
+mnq              nats                 create-context             mnq_nats_create-context                       Create a new context for natscli
+mnq              nats                 create-credentials         mnq_nats_create-credentials                   Create NATS credentials
+mnq              nats                 delete-account             mnq_nats_delete-account                       Delete a NATS account
+mnq              nats                 delete-credentials         mnq_nats_delete-credentials                   Delete NATS credentials
+mnq              nats                 get-account                mnq_nats_get-account                          Get a NATS account
+mnq              nats                 get-credentials            mnq_nats_get-credentials                      Get NATS credentials
+mnq              nats                 list-accounts              mnq_nats_list-accounts                        List NATS accounts
+mnq              nats                 list-credentials           mnq_nats_list-credentials                     List NATS credentials
+mnq              nats                 update-account             mnq_nats_update-account                       Update the name of a NATS account
+mnq              sns                  activate                   mnq_sns_activate                              Activate Topics and Events
+mnq              sns                  create-credentials         mnq_sns_create-credentials                    Create Topics and Events credentials
+mnq              sns                  deactivate                 mnq_sns_deactivate                            Deactivate Topics and Events
+mnq              sns                  delete-credentials         mnq_sns_delete-credentials                    Delete Topics and Events credentials
+mnq              sns                  get-credentials            mnq_sns_get-credentials                       Get Topics and Events credentials
+mnq              sns                  get-info                   mnq_sns_get-info                              Get Topics and Events info
+mnq              sns                  list-credentials           mnq_sns_list-credentials                      List Topics and Events credentials
+mnq              sns                  update-credentials         mnq_sns_update-credentials                    Update Topics and Events credentials
+mnq              sqs                  activate                   mnq_sqs_activate                              Activate Queues
+mnq              sqs                  create-credentials         mnq_sqs_create-credentials                    Create Queues credentials
+mnq              sqs                  deactivate                 mnq_sqs_deactivate                            Deactivate Queues
+mnq              sqs                  delete-credentials         mnq_sqs_delete-credentials                    Delete Queues credentials
+mnq              sqs                  get-credentials            mnq_sqs_get-credentials                       Get Queues credentials
+mnq              sqs                  get-info                   mnq_sqs_get-info                              Get Queues info
+mnq              sqs                  list-credentials           mnq_sqs_list-credentials                      List Queues credentials
+mnq              sqs                  update-credentials         mnq_sqs_update-credentials                    Update Queues credentials
+mongodb          database             list                       mongodb_database_list                         List databases in a Database Instance
+mongodb          endpoint             create                     mongodb_endpoint_create                       Create a new Instance endpoint
+mongodb          endpoint             delete                     mongodb_endpoint_delete                       Delete a Database Instance endpoint
+mongodb          instance             cockpit                    mongodb_instance_cockpit                      Open the Cockpit Grafana dashboard for this instance
+mongodb          instance             create                     mongodb_instance_create                       Create a MongoDB® Database Instance
+mongodb          instance             delete                     mongodb_instance_delete                       Delete a MongoDB® Database Instance
+mongodb          instance             get                        mongodb_instance_get                          Get a MongoDB® Database Instance
+mongodb          instance             get-certificate            mongodb_instance_get-certificate              Get the certificate of a Database Instance
+mongodb          instance             list                       mongodb_instance_list                         List MongoDB® Database Instances
+mongodb          instance             update                     mongodb_instance_update                       Update a MongoDB® Database Instance
+mongodb          instance             upgrade                    mongodb_instance_upgrade                      Upgrade a Database Instance
+mongodb          instance             wait                       mongodb_instance_wait                         Wait for an instance to reach a stable state
+mongodb          maintenance          apply                      mongodb_maintenance_apply                     Apply a maintenance of a MongoDB® Database Instance.
+mongodb          maintenance          get                        mongodb_maintenance_get                       Get a maintenance of a MongoDB® Database Instance.
+mongodb          maintenance          list                       mongodb_maintenance_list                      List all the maintenances of a MongoDB® Database Instance.
+mongodb          node-type            list                       mongodb_node-type_list                        List available node types
+mongodb          snapshot             create                     mongodb_snapshot_create                       Create a Database Instance snapshot
+mongodb          snapshot             delete                     mongodb_snapshot_delete                       Delete a Database Instance snapshot
+mongodb          snapshot             get                        mongodb_snapshot_get                          Get a Database Instance snapshot
+mongodb          snapshot             list                       mongodb_snapshot_list                         List snapshots
+mongodb          snapshot             restore                    mongodb_snapshot_restore                      Restore a Database Instance snapshot
+mongodb          snapshot             update                     mongodb_snapshot_update                       Update a Database Instance snapshot
+mongodb          user                 create                     mongodb_user_create                           Create an user on a Database Instance
+mongodb          user                 delete                     mongodb_user_delete                           Delete a user on a Database Instance
+mongodb          user                 list                       mongodb_user_list                             List users of a Database Instance
+mongodb          user                 set-role                   mongodb_user_set-role                         Apply user roles
+mongodb          user                 update                     mongodb_user_update                           Update a user on a Database Instance
+mongodb          version              list                       mongodb_version_list                          List available MongoDB® major versions
+object           bucket               cockpit                    object_bucket_cockpit                         Open the Cockpit Grafana dashboard for this bucket
+object           bucket               create                     object_bucket_create                          Create an S3 bucket
+object           bucket               delete                     object_bucket_delete                          Delete an S3 bucket
+object           bucket               get                        object_bucket_get                             Get information about an S3 bucket
+object           bucket               list                       object_bucket_list                            List S3 buckets
+object           bucket               update                     object_bucket_update                          Update an S3 bucket
+object           bucket-cors          create                     object_bucket-cors_create                     Add CORS rules to a bucket
+object           bucket-cors          delete                     object_bucket-cors_delete                     Remove CORS rules from a bucket
+object           bucket-cors          get                        object_bucket-cors_get                        Get the CORS configuration of a bucket
+object           bucket-lifecycle     create                     object_bucket-lifecycle_create                Create a lifecycle configuration for an S3 bucket's objects.
+object           bucket-lifecycle     delete                     object_bucket-lifecycle_delete                Delete an S3 bucket's lifecycle configuration if it exists.
+object           bucket-lifecycle     get                        object_bucket-lifecycle_get                   Get the lifecycle configuration of an S3 bucket.
+object           bucket-policy        create                     object_bucket-policy_create                   Create a policy for an S3 bucket
+object           bucket-policy        delete                     object_bucket-policy_delete                   Delete an S3 bucket's policy if it exists.
+object           bucket-policy        get                        object_bucket-policy_get                      Retrieve an S3 bucket's policy.
+partner          organization         create                     partner_organization_create                   Create a new organization
+partner          organization         get                        partner_organization_get                      Get an organization
+partner          organization         list                       partner_organization_list                     List Organizations
+partner          organization         lock                       partner_organization_lock                     Lock an organization
+partner          organization         unlock                     partner_organization_unlock                   Unlock an organization
+partner          organization         update                     partner_organization_update                   Update an organization
+product-catalog  product              list                       product-catalog_product_list                  List all available products
+rdb              acl                  add                        rdb_acl_add                                   Add an ACL rule to a Database Instance
+rdb              acl                  delete                     rdb_acl_delete                                Delete ACL rules of a Database Instance
+rdb              acl                  list                       rdb_acl_list                                  List ACL rules of a Database Instance
+rdb              acl                  set                        rdb_acl_set                                   Set ACL rules for a Database Instance
+rdb              backup               create                     rdb_backup_create                             Create a database backup
+rdb              backup               delete                     rdb_backup_delete                             Delete a database backup
+rdb              backup               download                   rdb_backup_download                           Download a backup locally
+rdb              backup               export                     rdb_backup_export                             Export a database backup
+rdb              backup               get                        rdb_backup_get                                Get a database backup
+rdb              backup               list                       rdb_backup_list                               List database backups
+rdb              backup               restore                    rdb_backup_restore                            Restore a database backup
+rdb              backup               update                     rdb_backup_update                             Update a database backup
+rdb              backup               wait                       rdb_backup_wait                               Wait for a backup to reach a stable state
+rdb              config               get                        rdb_config_get                                Generate a database client configuration snippet
+rdb              database             create                     rdb_database_create                           Create a database in a Database Instance
+rdb              database             delete                     rdb_database_delete                           Delete a database in a Database Instance
+rdb              database             get-url                    rdb_database_get-url                          Gets the URL to connect to the Database
+rdb              database             list                       rdb_database_list                             List databases in a Database Instance
+rdb              endpoint             create                     rdb_endpoint_create                           Create a new Database Instance endpoint
+rdb              endpoint             delete                     rdb_endpoint_delete                           Delete a Database Instance endpoint
+rdb              endpoint             get                        rdb_endpoint_get                              Get a Database Instance endpoint
+rdb              endpoint             list                       rdb_endpoint_list                             Lists a Database Instance's endpoints
+rdb              endpoint             migrate                    rdb_endpoint_migrate                          Migrate an existing instance endpoint to another instance
+rdb              engine               list                       rdb_engine_list                               List available database engines
+rdb              engine               settings                   rdb_engine_settings                           List available settings from an engine.
+rdb              instance             clone                      rdb_instance_clone                            Clone a Database Instance
+rdb              instance             cockpit                    rdb_instance_cockpit                          Open the Cockpit Grafana dashboard for this database instance
+rdb              instance             create                     rdb_instance_create                           Create a Database Instance
+rdb              instance             delete                     rdb_instance_delete                           Delete a Database Instance
+rdb              instance             get                        rdb_instance_get                              Get a Database Instance
+rdb              instance             get-certificate            rdb_instance_get-certificate                  Get the TLS certificate of a Database Instance
+rdb              instance             get-metrics                rdb_instance_get-metrics                      [deprecated] Get Database Instance metrics
+rdb              instance             list                       rdb_instance_list                             List Database Instances
+rdb              instance             renew-certificate          rdb_instance_renew-certificate                Renew the TLS certificate of a Database Instance
+rdb              instance             restart                    rdb_instance_restart                          Restart Database Instance
+rdb              instance             update                     rdb_instance_update                           Update an instance
+rdb              instance             upgrade                    rdb_instance_upgrade                          Upgrade a Database Instance
+rdb              instance             wait                       rdb_instance_wait                             Wait for an instance to reach a stable state
+rdb              log                  download                   rdb_log_download                              Download logs from a database instance
+rdb              log                  get                        rdb_log_get                                   Get given logs of a Database Instance
+rdb              log                  list                       rdb_log_list                                  List available logs of a Database Instance
+rdb              log                  list-details               rdb_log_list-details                          List remote Database Instance logs details
+rdb              log                  prepare                    rdb_log_prepare                               Prepare logs of a Database Instance
+rdb              log                  purge                      rdb_log_purge                                 Purge remote Database Instance logs
+rdb              node-type            list                       rdb_node-type_list                            List available node types
+rdb              privilege            list                       rdb_privilege_list                            List user privileges for a database
+rdb              privilege            set                        rdb_privilege_set                             Set user privileges for a database
+rdb              read-replica         create                     rdb_read-replica_create                       Create a Read Replica
+rdb              read-replica         create-endpoint            rdb_read-replica_create-endpoint              Create an endpoint for a Read Replica
+rdb              read-replica         delete                     rdb_read-replica_delete                       Delete a Read Replica
+rdb              read-replica         get                        rdb_read-replica_get                          Get a Read Replica
+rdb              read-replica         reset                      rdb_read-replica_reset                        Resync a Read Replica
+rdb              setting              add                        rdb_setting_add                               Add Database Instance advanced settings
+rdb              setting              delete                     rdb_setting_delete                            Delete Database Instance advanced settings
+rdb              setting              set                        rdb_setting_set                               Set Database Instance advanced settings
+rdb              snapshot             create                     rdb_snapshot_create                           Create a Database Instance snapshot
+rdb              snapshot             delete                     rdb_snapshot_delete                           Delete a Database Instance snapshot
+rdb              snapshot             get                        rdb_snapshot_get                              Get a Database Instance snapshot
+rdb              snapshot             list                       rdb_snapshot_list                             List snapshots
+rdb              snapshot             restore                    rdb_snapshot_restore                          Create a new Database Instance from a snapshot
+rdb              snapshot             update                     rdb_snapshot_update                           Update a Database Instance snapshot
+rdb              user                 create                     rdb_user_create                               Create a user for a Database Instance
+rdb              user                 delete                     rdb_user_delete                               Delete a user on a Database Instance
+rdb              user                 get-url                    rdb_user_get-url                              Gets the URL to connect to the Database
+rdb              user                 list                       rdb_user_list                                 List users of a Database Instance
+rdb              user                 update                     rdb_user_update                               Update a user on a Database Instance
+redis            acl                  add                        redis_acl_add                                 Add ACL rules for a cluster
+redis            acl                  delete                     redis_acl_delete                              Delete an ACL rule for a cluster
+redis            acl                  get                        redis_acl_get                                 Get an ACL rule
+redis            acl                  set                        redis_acl_set                                 Set ACL rules for a cluster
+redis            acl                  update                     redis_acl_update                              Update an ACL rule for a Redis™ Database Instance (network rule)
+redis            cluster              cockpit                    redis_cluster_cockpit                         Open the Cockpit Grafana dashboard for this cluster
+redis            cluster              create                     redis_cluster_create                          Create a Redis™ Database Instance
+redis            cluster              delete                     redis_cluster_delete                          Delete a Redis™ Database Instance
+redis            cluster              get                        redis_cluster_get                             Get a Redis™ Database Instance
+redis            cluster              get-certificate            redis_cluster_get-certificate                 Get the TLS certificate of a cluster
+redis            cluster              list                       redis_cluster_list                            List Redis™ Database Instances
+redis            cluster              metrics                    redis_cluster_metrics                         Get metrics of a Redis™ Database Instance
+redis            cluster              migrate                    redis_cluster_migrate                         Scale up a Redis™ Database Instance
+redis            cluster              renew-certificate          redis_cluster_renew-certificate               Renew the TLS certificate of a cluster
+redis            cluster              update                     redis_cluster_update                          Update a Redis™ Database Instance
+redis            cluster              wait                       redis_cluster_wait                            Wait for a Redis cluster to reach a stable state
+redis            endpoint             add                        redis_endpoint_add                            Add endpoints for a cluster
+redis            endpoint             delete                     redis_endpoint_delete                         Delete an endpoint for a cluster
+redis            endpoint             get                        redis_endpoint_get                            Get an endpoint
+redis            endpoint             set                        redis_endpoint_set                            Set endpoints for a cluster
+redis            endpoint             update                     redis_endpoint_update                         Update an endpoint
+redis            node-type            list                       redis_node-type_list                          List available node types
+redis            setting              add                        redis_setting_add                             Add advanced settings
+redis            setting              delete                     redis_setting_delete                          Delete advanced setting
+redis            setting              set                        redis_setting_set                             Set advanced settings
+redis            version              list                       redis_version_list                            List available Redis™ versions
+redis            version              list-settings              redis_version_list-settings                   List available settings from a Redis™ version
+registry         image                delete                     registry_image_delete                         Delete an image
+registry         image                get                        registry_image_get                            Get an image
+registry         image                list                       registry_image_list                           List images
+registry         image                update                     registry_image_update                         Update an image
+registry         namespace            create                     registry_namespace_create                     Create a namespace
+registry         namespace            delete                     registry_namespace_delete                     Delete a namespace
+registry         namespace            get                        registry_namespace_get                        Get a namespace
+registry         namespace            list                       registry_namespace_list                       List namespaces
+registry         namespace            update                     registry_namespace_update                     Update a namespace
+registry         tag                  delete                     registry_tag_delete                           Delete a tag
+registry         tag                  get                        registry_tag_get                              Get a tag
+registry         tag                  list                       registry_tag_list                             List tags
+s2s-vpn          connection           create                     s2s-vpn_connection_create                     Create a connection
+s2s-vpn          connection           delete                     s2s-vpn_connection_delete                     Delete a connection
+s2s-vpn          connection           detach-routing-policy      s2s-vpn_connection_detach-routing-policy      Detach a routing policy
+s2s-vpn          connection           disable-route-propagation  s2s-vpn_connection_disable-route-propagation  Disable route propagation
+s2s-vpn          connection           enable-route-propagation   s2s-vpn_connection_enable-route-propagation   Enable route propagation
+s2s-vpn          connection           get                        s2s-vpn_connection_get                        Get a connection
+s2s-vpn          connection           list                       s2s-vpn_connection_list                       List connections
+s2s-vpn          connection           renew-psk                  s2s-vpn_connection_renew-psk                  Renew pre-shared key
+s2s-vpn          connection           set-routing-policy         s2s-vpn_connection_set-routing-policy         Set a new routing policy
+s2s-vpn          connection           update                     s2s-vpn_connection_update                     Update a connection
+s2s-vpn          customer-gateway     create                     s2s-vpn_customer-gateway_create               Create a customer gateway
+s2s-vpn          customer-gateway     delete                     s2s-vpn_customer-gateway_delete               Delete a customer gateway
+s2s-vpn          customer-gateway     get                        s2s-vpn_customer-gateway_get                  Get a customer gateway
+s2s-vpn          customer-gateway     list                       s2s-vpn_customer-gateway_list                 List customer gateways
+s2s-vpn          customer-gateway     update                     s2s-vpn_customer-gateway_update               Update a customer gateway
+s2s-vpn          routing-policy       create                     s2s-vpn_routing-policy_create                 Create a routing policy
+s2s-vpn          routing-policy       delete                     s2s-vpn_routing-policy_delete                 Delete a routing policy
+s2s-vpn          routing-policy       get                        s2s-vpn_routing-policy_get                    Get routing policy
+s2s-vpn          routing-policy       list                       s2s-vpn_routing-policy_list                   List routing policies
+s2s-vpn          routing-policy       update                     s2s-vpn_routing-policy_update                 Update a routing policy
+s2s-vpn          vpn-gateway          create                     s2s-vpn_vpn-gateway_create                    Create VPN gateway
+s2s-vpn          vpn-gateway          delete                     s2s-vpn_vpn-gateway_delete                    Delete a VPN gateway
+s2s-vpn          vpn-gateway          get                        s2s-vpn_vpn-gateway_get                       Get a VPN gateway
+s2s-vpn          vpn-gateway          list                       s2s-vpn_vpn-gateway_list                      List VPN gateways
+s2s-vpn          vpn-gateway          update                     s2s-vpn_vpn-gateway_update                    Update a VPN gateway
+s2s-vpn          vpn-gateway-type     list                       s2s-vpn_vpn-gateway-type_list                 List VPN gateway types
+sdb-sql          backup               export                     sdb-sql_backup_export                         Export a database backup
+sdb-sql          backup               get                        sdb-sql_backup_get                            Get a database backup information
+sdb-sql          backup               list                       sdb-sql_backup_list                           List your Serverless SQL Database backups
+sdb-sql          database             create                     sdb-sql_database_create                       Create a new Serverless SQL Database
+sdb-sql          database             delete                     sdb-sql_database_delete                       Delete a database
+sdb-sql          database             get                        sdb-sql_database_get                          Get a database information
+sdb-sql          database             list                       sdb-sql_database_list                         List your Serverless SQL Databases
+sdb-sql          database             restore                    sdb-sql_database_restore                      Restore a database from a backup
+sdb-sql          database             update                     sdb-sql_database_update                       Update database information
+search           resource             search                     search_resource_search                        Search API
+searchdb         deployment           create                     searchdb_deployment_create                    Create a new Cloud Essentials for OpenSearch deployment
+searchdb         deployment           delete                     searchdb_deployment_delete                    Delete a Cloud Essentials for OpenSearch deployment
+searchdb         deployment           get                        searchdb_deployment_get                       Retrieve a specific Cloud Essentials for OpenSearch deployment
+searchdb         deployment           list                       searchdb_deployment_list                      Retrieve a list of Cloud Essentials for OpenSearch deployments
+searchdb         deployment           update                     searchdb_deployment_update                    Update a Cloud Essentials for OpenSearch deployment
+searchdb         deployment           upgrade                    searchdb_deployment_upgrade                   Upgrade a Cloud Essentials for OpenSearch deployment
+searchdb         endpoint             create                     searchdb_endpoint_create                      Create a new endpoint on a deployment
+searchdb         endpoint             delete                     searchdb_endpoint_delete                      Delete an existing endpoint
+searchdb         node-types           list                       searchdb_node-types_list                      Retrieve a list of available node types
+searchdb         user                 create                     searchdb_user_create                          Create a new user
+searchdb         user                 delete                     searchdb_user_delete                          Delete an existing user
+searchdb         user                 list                       searchdb_user_list                            Retrieve a list of deployment users
+searchdb         user                 update                     searchdb_user_update                          Update an existing user
+searchdb         versions             list                       searchdb_versions_list                        List available Cloud Essentials for OpenSearch versions
+secret           secret               add-owner                  secret_secret_add-owner                       Allow a product to use the secret
+secret           secret               cockpit                    secret_secret_cockpit                         Open the Cockpit Grafana dashboard for this secret
+secret           secret               create                     secret_secret_create                          Create a secret
+secret           secret               delete                     secret_secret_delete                          Delete a secret
+secret           secret               get                        secret_secret_get                             Get metadata using the secret's ID
+secret           secret               list                       secret_secret_list                            List secrets
+secret           secret               protect                    secret_secret_protect                         Enable secret protection
+secret           secret               unprotect                  secret_secret_unprotect                       Disable secret protection
+secret           secret               update                     secret_secret_update                          Update metadata of a secret
+secret           version              access                     secret_version_access                         Access a secret's version using the secret's ID
+secret           version              access-by-path             secret_version_access-by-path                 Access a secret's version using the secret's name and path
+secret           version              create                     secret_version_create                         Create a version
+secret           version              delete                     secret_version_delete                         Delete a version
+secret           version              disable                    secret_version_disable                        Disable a version
+secret           version              enable                     secret_version_enable                         Enable a version
+secret           version              get                        secret_version_get                            Get metadata of a secret's version using the secret's ID
+secret           version              list                       secret_version_list                           List versions of a secret using the secret's ID
+secret           version              update                     secret_version_update                         Update metadata of a version
+tem              blocklists           create                     tem_blocklists_create                         Bulk create blocklists
+tem              blocklists           delete                     tem_blocklists_delete                         Delete a blocklist
+tem              blocklists           list                       tem_blocklists_list                           List blocklists
+tem              domain               check                      tem_domain_check                              Domain DNS check
+tem              domain               create                     tem_domain_create                             Register a domain in a project
+tem              domain               get                        tem_domain_get                                Get information about a domain
+tem              domain               get-last-status            tem_domain_get-last-status                    Display SPF, DKIM, DMARC and MX records status and potential errors
+tem              domain               list                       tem_domain_list                               List domains
+tem              domain               revoke                     tem_domain_revoke                             Delete a domain
+tem              domain               update                     tem_domain_update                             Update a domain
+tem              email                cancel                     tem_email_cancel                              Cancel an email
+tem              email                create                     tem_email_create                              Send an email
+tem              email                get                        tem_email_get                                 Get an email
+tem              email                get-statistics             tem_email_get-statistics                      Email statuses
+tem              email                list                       tem_email_list                                List emails
+tem              offer-subscriptions  list                       tem_offer-subscriptions_list                  Get information about subscribed offers
+tem              offer-subscriptions  update                     tem_offer-subscriptions_update                Update a subscribed offer
+tem              offers               list                       tem_offers_list                               List the available offers.
+tem              pools                list                       tem_pools_list                                Get information about a sending pool.
+tem              project-consumption  get                        tem_project-consumption_get                   Get project resource consumption.
+tem              webhook              create                     tem_webhook_create                            Create a Webhook
+tem              webhook              delete                     tem_webhook_delete                            Delete a Webhook
+tem              webhook              get                        tem_webhook_get                               Get information about a Webhook
+tem              webhook              list                       tem_webhook_list                              List Webhooks
+tem              webhook              list-events                tem_webhook_list-events                       List Webhook triggered events
+tem              webhook              update                     tem_webhook_update                            Update a Webhook
+version          -                    -                          version                                       Display cli version
+vpc              ingress-rule         create                     vpc_ingress-rule_create                       Create an ingress rule
+vpc              ingress-rule         delete                     vpc_ingress-rule_delete                       Delete an ingress rule
+vpc              ingress-rule         get                        vpc_ingress-rule_get                          Get an ingress rule
+vpc              ingress-rule         list                       vpc_ingress-rule_list                         List ingress rules
+vpc              ingress-rule         update                     vpc_ingress-rule_update                       Update an ingress rule
+vpc              private-network      cockpit                    vpc_private-network_cockpit                   Open the Cockpit Grafana dashboard for this private network
+vpc              private-network      create                     vpc_private-network_create                    Create a Private Network
+vpc              private-network      delete                     vpc_private-network_delete                    Delete a Private Network
+vpc              private-network      enable-dhcp                vpc_private-network_enable-dhcp               Enable DHCP on a Private Network
+vpc              private-network      get                        vpc_private-network_get                       Get a Private Network
+vpc              private-network      list                       vpc_private-network_list                      List Private Networks
+vpc              private-network      update                     vpc_private-network_update                    Update Private Network
+vpc              route                create                     vpc_route_create                              Create a Route
+vpc              route                delete                     vpc_route_delete                              Delete a Route
+vpc              route                enable-routing             vpc_route_enable-routing                      Enable routing on a VPC
+vpc              route                get                        vpc_route_get                                 Get a Route
+vpc              route                list                       vpc_route_list                                Return routes with associated next hop data
+vpc              route                update                     vpc_route_update                              Update Route
+vpc              rule                 get                        vpc_rule_get                                  Get ACL Rules for VPC
+vpc              rule                 set                        vpc_rule_set                                  Set VPC ACL rules
+vpc              vpc                  create                     vpc_vpc_create                                Create a VPC
+vpc              vpc                  delete                     vpc_vpc_delete                                Delete a VPC
+vpc              vpc                  get                        vpc_vpc_get                                   Get a VPC
+vpc              vpc                  list                       vpc_vpc_list                                  List VPCs
+vpc              vpc                  update                     vpc_vpc_update                                Update VPC
+vpc              vpc-connector        create                     vpc_vpc-connector_create                      Create a VPC connector
+vpc              vpc-connector        delete                     vpc_vpc-connector_delete                      Delete a VPC connector
+vpc              vpc-connector        get                        vpc_vpc-connector_get                         Get a VPC connector
+vpc              vpc-connector        list                       vpc_vpc-connector_list                        List VPC connectors
+vpc              vpc-connector        update                     vpc_vpc-connector_update                      Update VPC connector
+vpc-gw           gateway              create                     vpc-gw_gateway_create                         Create a Public Gateway
+vpc-gw           gateway              delete                     vpc-gw_gateway_delete                         Delete a Public Gateway
+vpc-gw           gateway              get                        vpc-gw_gateway_get                            Get a Public Gateway
+vpc-gw           gateway              list                       vpc-gw_gateway_list                           List Public Gateways
+vpc-gw           gateway              refresh-ssh-keys           vpc-gw_gateway_refresh-ssh-keys               Refresh a Public Gateway's SSH keys
+vpc-gw           gateway              update                     vpc-gw_gateway_update                         Update a Public Gateway
+vpc-gw           gateway              upgrade                    vpc-gw_gateway_upgrade                        Upgrade a Public Gateway to the latest version and/or to a different commercial offer type
+vpc-gw           gateway-network      create                     vpc-gw_gateway-network_create                 Attach a Public Gateway to a Private Network
+vpc-gw           gateway-network      delete                     vpc-gw_gateway-network_delete                 Detach a Public Gateway from a Private Network
+vpc-gw           gateway-network      get                        vpc-gw_gateway-network_get                    Get a Public Gateway connection to a Private Network
+vpc-gw           gateway-network      list                       vpc-gw_gateway-network_list                   List Public Gateway connections to Private Networks
+vpc-gw           gateway-network      update                     vpc-gw_gateway-network_update                 Update a Public Gateway's connection to a Private Network
+vpc-gw           gateway-type         list                       vpc-gw_gateway-type_list                      List Public Gateway types
+vpc-gw           ip                   create                     vpc-gw_ip_create                              Reserve an IP
+vpc-gw           ip                   delete                     vpc-gw_ip_delete                              Delete an IP
+vpc-gw           ip                   get                        vpc-gw_ip_get                                 Get an IP
+vpc-gw           ip                   list                       vpc-gw_ip_list                                List IPs
+vpc-gw           ip                   update                     vpc-gw_ip_update                              Update an IP
+vpc-gw           pat-rule             create                     vpc-gw_pat-rule_create                        Create a PAT rule
+vpc-gw           pat-rule             delete                     vpc-gw_pat-rule_delete                        Delete a PAT rule
+vpc-gw           pat-rule             get                        vpc-gw_pat-rule_get                           Get a PAT rule
+vpc-gw           pat-rule             list                       vpc-gw_pat-rule_list                          List PAT rules
+vpc-gw           pat-rule             set                        vpc-gw_pat-rule_set                           Set all PAT rules
+vpc-gw           pat-rule             update                     vpc-gw_pat-rule_update                        Update a PAT rule
+webhosting       backup               get                        webhosting_backup_get                         Get info about a backup specified by the backup ID.
+webhosting       backup               list                       webhosting_backup_list                        List all available backups for a hosting account.
+webhosting       backup               restore                    webhosting_backup_restore                     Restore an entire backup to your hosting environment.
+webhosting       backup-item          list                       webhosting_backup-item_list                   List items within a specific backup, grouped by type.
+webhosting       backup-item          restore                    webhosting_backup-item_restore                Restore specific items from a backup (e.g., a database or mailbox).
+webhosting       control-panel        list                       webhosting_control-panel_list                 "List the control panels type: cpanel or plesk."
+webhosting       database             create                     webhosting_database_create                    "Create a new database within your hosting plan"
+webhosting       database             delete                     webhosting_database_delete                    "Delete a database within your hosting plan"
+webhosting       database             get                        webhosting_database_get                       "Get details of a database within your hosting plan"
+webhosting       database             list                       webhosting_database_list                      "List all databases within your hosting plan"
+webhosting       database-user        assign                     webhosting_database-user_assign               "Assign a database user to a database"
+webhosting       database-user        change-password            webhosting_database-user_change-password      "Change the password of a database user"
+webhosting       database-user        create                     webhosting_database-user_create               "Create a new database user"
+webhosting       database-user        delete                     webhosting_database-user_delete               "Delete a database user"
+webhosting       database-user        get                        webhosting_database-user_get                  "Get details of a database user"
+webhosting       database-user        list                       webhosting_database-user_list                 "List all database users"
+webhosting       database-user        unassign                   webhosting_database-user_unassign             "Unassign a database user from a database"
+webhosting       dns-records          get-dns-records            webhosting_dns-records_get-dns-records        Get DNS records
+webhosting       domain               check-ownership            webhosting_domain_check-ownership             Check whether you own this domain or not.
+webhosting       domain               get                        webhosting_domain_get                         Retrieve detailed information about a specific domain, including its status, DNS configuration, and ownership.
+webhosting       domain               sync-dns-records           webhosting_domain_sync-dns-records            Synchronize your DNS records on the Elements Console and on cPanel.
+webhosting       domain-availability  search                     webhosting_domain-availability_search         Search for available domains based on domain name.
+webhosting       freedomain           check-availability         webhosting_freedomain_check-availability      Check whether a given slug and free domain combination is available.
+webhosting       freedomain           list                       webhosting_freedomain_list                    Retrieve the list of free root domains available for a Web Hosting.
+webhosting       ftp-account          create                     webhosting_ftp-account_create                 Create a new FTP account within your hosting plan.
+webhosting       ftp-account          delete                     webhosting_ftp-account_delete                 Delete a specific FTP account within your hosting plan.
+webhosting       ftp-account          list                       webhosting_ftp-account_list                   List all FTP accounts within your hosting plan.
+webhosting       hosting              create                     webhosting_hosting_create                     Order a Web Hosting plan
+webhosting       hosting              create-session             webhosting_hosting_create-session             Create a user session
+webhosting       hosting              delete                     webhosting_hosting_delete                     Delete a Web Hosting plan
+webhosting       hosting              get                        webhosting_hosting_get                        Get a Web Hosting plan
+webhosting       hosting              list                       webhosting_hosting_list                       List all Web Hosting plans
+webhosting       hosting              update                     webhosting_hosting_update                     Update a Web Hosting plan
+webhosting       mail-account         change-password            webhosting_mail-account_change-password       Update the password of a mail account within your hosting plan.
+webhosting       mail-account         create                     webhosting_mail-account_create                Create a new mail account within your hosting plan.
+webhosting       mail-account         delete                     webhosting_mail-account_delete                Delete a mail account within your hosting plan.
+webhosting       mail-account         list                       webhosting_mail-account_list                  List all mail accounts within your hosting plan.
+webhosting       offer                list                       webhosting_offer_list                         List all available hosting offers along with their specific options.
+webhosting       progress             get                        webhosting_progress_get                       Retrieve detailed information about a specific progress by its ID.
+webhosting       progress             list                       webhosting_progress_list                      List recent progresses associated with a specific backup, grouped by type.
+webhosting       website              list                       webhosting_website_list                       List all websites for a specific hosting.
+workflows        definition           create                     workflows_definition_create                   Create a new workflow definition in a specified Project
+workflows        definition           delete                     workflows_definition_delete                   Delete an existing workflow definition by its unique identifier
+workflows        definition           get                        workflows_definition_get                      Get a workflow definition by its unique identifier
+workflows        definition           list                       workflows_definition_list                     List all your workflow definitions with filters
+workflows        definition           start                      workflows_definition_start                    Run an existing workflow definition using its unique identifier and create a new workflow run
+workflows        definition           update                     workflows_definition_update                   Update an existing workflow definition by its unique identifier
+workflows        run                  delete                     workflows_run_delete                          Delete an existing workflow run by its unique identifier
+workflows        run                  get                        workflows_run_get                             Get a workflow run by its unique identifier
+workflows        run                  list                       workflows_run_list                            List all your workflow runs with filters
+workflows        run                  pause                      workflows_run_pause                           Pause a workflow run using its unique identifier
+workflows        run                  resume                     workflows_run_resume                          Resume a workflow run using its unique identifier
+workflows        run                  terminate                  workflows_run_terminate                       Terminate a workflow run using its unique identifier
+workflows        version              update                     workflows_version_update                      Update an existing workflow version by its unique identifier

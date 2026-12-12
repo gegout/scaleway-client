@@ -1,0 +1,7 @@
+name: hello-world
+image: jammy:android15:amd64
+boot-activity: com.example.hello.MainActivity
+resources:
+  cpus: 2
+  memory: 3GB
+  disk-size: 3GB

@@ -1,0 +1,20 @@
+/target
+/.tools
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+# Credentials, state and conversations never enter Git (spec 10.4)
+config.toml
+!config.example.toml
+secrets.toml
+*.secrets.toml
+/state
+/conversations
+.env
+.env.*
+
+# Personal Claude Code settings
+/.claude/settings.local.json
+/.claude/scheduled_tasks.lock
+/dist

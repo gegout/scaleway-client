@@ -1,0 +1,16 @@
+# Smallest general-purpose instance. For demos and smoke tests.
+# Register with: scaleway-client catalog register catalog/hardware-cpu-small.toml
+schema = "scaleway-client/v1"
+kind = "hardware"
+name = "cpu-small"
+version = "1.0.0"
+description = "One small shared-vCPU instance, no GPU"
+tags = ["cpu", "demo"]
+
+[requirements]
+min_vcpus = 1
+min_memory_gb = 2
+min_disk_gb = 10
+
+[[candidates]]
+type = "PLAY2-PICO"

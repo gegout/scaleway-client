@@ -1,0 +1,35 @@
+# Anbox Cloud Appliance with a Hello World Android app, on one CPU instance.
+# The Android instance runs in a container (no GPU, no nested KVM needed).
+schema = "scaleway-client/v1"
+kind = "service"
+name = "anbox-hello"
+version = "1.0.0"
+description = "Android in the cloud: Anbox Cloud Appliance running a Hello World app"
+tags = ["anbox", "android", "demo"]
+application = "anbox-hello"
+
+[[candidates]]
+type = "POP2-4C-16G"
+
+[[candidates]]
+type = "POP2-8C-32G"
+note = "twice the size; used only when the smaller type is unavailable"
+
+[base]
+image = "ubuntu_resolute"   # Ubuntu 26.04, the default base
+disk_gb = 80
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"
+
+[policy]
+max_runtime_secs = 28800
+idle_timeout_secs = 3600
+lease_secs = 14400
+suspend_mode = "stop"
+reuse = true
+max_instances = 1
+
+[budget]
+max_hourly_price = { amount = "0.50", currency = "EUR" }

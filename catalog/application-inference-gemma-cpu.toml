@@ -1,0 +1,40 @@
+schema = "scaleway-client/v1"
+kind = "application"
+name = "inference-gemma-cpu"
+version = "1.0.0"
+description = "Gemma 3 inference snap on the CPU engine, declared without a recipe (live-validated 12 December 2026)"
+tags = ["inference", "openai", "cpu"]
+
+[install]
+snaps = [{ name = "gemma3" }]
+
+[[install.steps]]
+name = "select-engine-and-model"
+run = """
+set -e
+gemma3 use-engine cpu --assume-yes
+gemma3 use-model gemma3-270m --assume-yes
+gemma3 status
+"""
+sudo = true
+timeout_secs = 1800
+
+[[health]]
+name = "models"
+kind = "http"
+port = 8328
+path = "/v1/models"
+expect_status = 200
+retries = 60
+interval_secs = 10
+
+[[endpoints]]
+name = "openai"
+scheme = "http"
+port = 8328
+base_path = "/v1"
+protocol = "openai"
+
+[capture]
+supported = true
+prepare = "sync"

@@ -1,0 +1,33 @@
+# Anbox Cloud appliance. The requirements page asks for 4 CPU cores, 8 GB
+# of memory and 30 GB of free disk, so the hardware is listed inline.
+schema = "scaleway-client/v1"
+kind = "service"
+name = "anbox-appliance"
+version = "1.0.0"
+description = "Anbox Cloud appliance on a 4-core instance"
+tags = ["anbox", "android"]
+application = "anbox"
+
+[[candidates]]
+type = "POP2-4C-16G"
+
+[[candidates]]
+type = "POP2-8C-32G"
+note = "twice the size; used only when the smaller type is unavailable"
+
+[base]
+# Not the default Ubuntu 26.04: the appliance recipe accepts 22.04 and 24.04 only.
+image = "ubuntu_noble"
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"
+
+[policy]
+max_runtime_secs = 28800
+lease_secs = 14400
+suspend_mode = "stop"
+max_instances = 1
+
+[budget]
+max_hourly_price = { amount = "0.50", currency = "EUR" }

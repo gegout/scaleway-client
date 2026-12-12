@@ -1,0 +1,211 @@
+# Anbox Cloud Appliance on one instance, running a "Hello World" Android app
+# that is built from source on the instance.
+#
+# Needs an Ubuntu Pro token (not "Infra-only") as the secret reference below.
+# The token reaches the guest in a 0600 environment file, is written to a
+# root-only file on tmpfs for `pro attach`, and is removed right after.
+#
+# Before destroying the instance, release the Pro attachment:
+#   scaleway-client service exec <instance> --sudo -- pro detach --assume-yes
+#
+# The prepare-node step runs the script the appliance itself generates
+# (`anbox-cloud-appliance prepare-node-script`), as the official tutorial
+# says. It installs pciutils and, on kernels older than 7.0, the
+# linux-modules-extra package that provides binder. Review it first with
+# that command if you want to see what it does on your image.
+schema = "scaleway-client/v1"
+kind = "application"
+name = "anbox-hello"
+version = "1.0.0"
+description = "Anbox Cloud Appliance with a Hello World Android app built and launched on it"
+tags = ["anbox", "android", "demo"]
+
+[install]
+# Ubuntu's packaged Android build tools: enough to build a small APK.
+packages = [
+    "aapt",
+    "apksigner",
+    "zipalign",
+    "dalvik-exchange",
+    "android-sdk-platform-23",
+    "default-jdk-headless",
+]
+
+[[install.files]]
+source = "./anbox-hello/AndroidManifest.xml"
+dest = "/opt/scwc/hello/AndroidManifest.xml"
+mode = "0644"
+
+[[install.files]]
+source = "./anbox-hello/MainActivity.java"
+dest = "/opt/scwc/hello/src/com/example/hello/MainActivity.java"
+mode = "0644"
+
+[[install.files]]
+source = "./anbox-hello/app-manifest.yaml"
+dest = "/opt/scwc/hello/app-manifest.yaml"
+mode = "0644"
+
+[[install.steps]]
+name = "ubuntu-pro-and-appliance"
+run = """
+set -e
+if ! pro api u.pro.status.is_attached.v1 | grep -q '"is_attached": true'; then
+  install -m 0600 /dev/null /run/scwc-pro-attach.yaml
+  printf 'token: %s\\n' "$PRO_TOKEN" > /run/scwc-pro-attach.yaml
+  if ! pro attach --attach-config /run/scwc-pro-attach.yaml >/dev/null 2>&1; then
+    rm -f /run/scwc-pro-attach.yaml
+    echo "pro attach failed" >&2
+    exit 1
+  fi
+  rm -f /run/scwc-pro-attach.yaml
+fi
+pro enable anbox-cloud --assume-yes >/dev/null 2>&1 || true
+snap list anbox-cloud-appliance
+"""
+sudo = true
+timeout_secs = 1800
+
+[[install.steps]]
+name = "prepare-node-and-init"
+run = """
+set -e
+anbox-cloud-appliance prepare-node-script | bash -e >/var/log/scwc-anbox-prepare.log 2>&1
+if [ "$(anbox-cloud-appliance status 2>/dev/null | awk '/^status:/{print $2}')" != ready ]; then
+  anbox-cloud-appliance init --auto
+fi
+for i in $(seq 1 60); do
+  [ "$(anbox-cloud-appliance status 2>/dev/null | awk '/^status:/{print $2}')" = ready ] && break
+  sleep 5
+done
+anbox-cloud-appliance status
+"""
+sudo = true
+timeout_secs = 1800
+
+[[install.steps]]
+name = "wait-for-android-image"
+run = """
+set -e
+for i in $(seq 1 120); do
+  if amc image list </dev/null 2>/dev/null | grep -q 'jammy:android15:amd64'; then
+    echo "image listed"
+    exit 0
+  fi
+  sleep 10
+done
+echo "the Android image did not appear" >&2
+exit 1
+"""
+sudo = true
+timeout_secs = 1500
+
+[[install.steps]]
+name = "build-hello-apk"
+run = """
+set -e
+W=/opt/scwc/hello
+AJ=/usr/lib/android-sdk/platforms/android-23/android.jar
+mkdir -p $W/obj $W/out
+cd $W
+javac -nowarn -source 8 -target 8 -bootclasspath $AJ -classpath $AJ -d obj src/com/example/hello/MainActivity.java 2>/dev/null
+dalvik-exchange --dex --output=out/classes.dex obj
+aapt package -f -M AndroidManifest.xml -I $AJ -F out/hello.unaligned.apk
+(cd out && aapt add hello.unaligned.apk classes.dex >/dev/null)
+zipalign -f 4 out/hello.unaligned.apk out/hello.aligned.apk
+[ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=scaleway-client hello" >/dev/null 2>&1
+apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --min-sdk-version 23 --out out/app.apk out/hello.aligned.apk
+apksigner verify out/app.apk
+ls -la out/app.apk
+"""
+sudo = true
+timeout_secs = 900
+
+[[install.steps]]
+name = "create-anbox-application"
+run = """
+set -e
+# The appliance snap is strictly confined: it reads the app from $HOME only.
+D=/root/scwc-hello-app
+if amc application list </dev/null | awk -F'|' '$3 ~ /hello-world/ && $8 ~ /ready/' | grep -q .; then
+  echo "application already exists"
+else
+  rm -rf $D && mkdir -p $D
+  cp /opt/scwc/hello/out/app.apk $D/app.apk
+  cp /opt/scwc/hello/app-manifest.yaml $D/manifest.yaml
+  APP=$(amc application create $D </dev/null)
+  amc wait "$APP" -c status=ready -t 20m </dev/null
+fi
+amc application list </dev/null
+"""
+sudo = true
+timeout_secs = 1800
+
+[secret_env]
+PRO_TOKEN = "file:ubuntu_pro_token"
+
+# Start: make sure one Android instance of the app is running. Used after
+# installation and again after a resume.
+# `amc list` prints a table: | ID | NAME | APPLICATION | TYPE | STATUS | ...
+[start]
+run = """
+set -e
+for i in $(seq 1 60); do
+  [ "$(anbox-cloud-appliance status 2>/dev/null | awk '/^status:/{print $2}')" = ready ] && break
+  sleep 5
+done
+instances() { amc list </dev/null | awk -F'|' '$4 ~ /hello-world/ && $5 ~ /regular/ {gsub(/ /,"",$2); gsub(/ /,"",$6); print $2, $6}'; }
+if instances | grep -q ' running$'; then
+  echo "an instance is already running"
+else
+  OLD=$(instances | awk '{print $1; exit}')
+  if [ -n "$OLD" ]; then
+    amc start "$OLD" </dev/null || amc delete -y "$OLD" </dev/null || true
+  fi
+  if ! instances | grep -q .; then
+    amc launch hello-world </dev/null
+  fi
+  for i in $(seq 1 60); do
+    instances | grep -q ' running$' && break
+    sleep 5
+  done
+fi
+amc list </dev/null
+instances | grep -q ' running$'
+"""
+sudo = true
+timeout_secs = 1500
+
+[stop]
+run = """
+for i in $(amc list </dev/null | awk -F'|' '$5 ~ /regular/ && $6 ~ /running/ {gsub(/ /,"",$2); print $2}'); do
+  amc stop "$i" </dev/null || true
+done
+"""
+sudo = true
+timeout_secs = 300
+
+# Healthy means: an Android instance runs, the app is the foreground
+# activity, and it has written its log line.
+[[health]]
+name = "hello-world-app"
+kind = "command"
+run = """
+set -e
+I=$(amc list </dev/null | awk -F'|' '$4 ~ /hello-world/ && $5 ~ /regular/ && $6 ~ /running/ {gsub(/ /,"",$2); print $2; exit}')
+test -n "$I"
+amc exec "$I" -- anbox-shell dumpsys activity activities </dev/null | grep -q 'topResumedActivity=.*com.example.hello/.MainActivity'
+amc exec "$I" -- anbox-shell logcat -d -s HelloWorld </dev/null | grep -q 'Hello World from scaleway-client'
+"""
+retries = 30
+interval_secs = 10
+
+[[endpoints]]
+name = "dashboard"
+scheme = "https"
+port = 443
+base_path = "/"
+protocol = "http"
+
+[capture]
+supported = false

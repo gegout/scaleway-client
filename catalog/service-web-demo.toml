@@ -1,0 +1,29 @@
+# A small web server: cpu-small hardware and the nginx container.
+# Replace ssh.key_ref with the path of your private key.
+schema = "scaleway-client/v1"
+kind = "service"
+name = "web-demo"
+version = "1.0.0"
+description = "Nginx on the smallest instance; the cheapest end-to-end demo"
+tags = ["web", "demo"]
+hardware = "cpu-small"
+application = "nginx-container"
+
+[base]
+image = "ubuntu_resolute"   # Ubuntu 26.04, the default base
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"
+
+[policy]
+max_runtime_secs = 14400
+idle_timeout_secs = 1800
+lease_secs = 3600
+suspend_mode = "stop"
+reuse = true
+max_instances = 1
+
+[budget]
+max_hourly_price = { amount = "0.10", currency = "EUR" }
+max_cost_per_deployment = { amount = "1.00", currency = "EUR" }

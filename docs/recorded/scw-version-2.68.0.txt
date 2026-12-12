@@ -1,0 +1,8 @@
+Version          2.68.0
+BuildDate        2026-11-30T09:51:52Z
+GoVersion        go1.27.4
+GitBranch        HEAD
+GitCommit        f53813840
+GoArch           amd64
+GoOS             linux
+UserAgentPrefix  scaleway-cli

@@ -1,0 +1,56 @@
+# SmolLM2 from Canonical's inference snap, on the CPU engine.
+# Live-validated on 12 December 2026 (Ubuntu 26.04, POP2-2C-8G): model
+# smollm2-135m, a chat completion in well under a second.
+schema = "scaleway-client/v1"
+kind = "application"
+name = "smollm2-cpu"
+version = "1.0.0"
+description = "SmolLM2 inference snap on the CPU engine, with an OpenAI-compatible API on loopback"
+tags = ["inference", "openai", "cpu", "smollm2"]
+
+[install]
+snaps = [{ name = "smollm2" }]
+
+[[install.steps]]
+name = "select-cpu-engine"
+run = """
+set -e
+smollm2 use-engine cpu --assume-yes
+smollm2 status
+smollm2 models
+"""
+sudo = true
+timeout_secs = 1800
+
+[[health]]
+name = "models"
+kind = "command"
+run = """
+url=$(smollm2 status | awk '/openai:/{f=1} f && /url:/{print $2; exit}')
+test -n "$url"
+curl --silent --fail --max-time 20 "$url/models" | grep -q '"id"'
+"""
+retries = 60
+interval_secs = 10
+
+# The snap serves an OpenAI-compatible API on loopback, port 8344. Reach it
+# with `service exec` or `service tunnel <instance> --remote-port 8344`.
+[[health]]
+name = "openai-api"
+kind = "http"
+port = 8344
+path = "/v1/models"
+expect_status = 200
+retries = 30
+interval_secs = 10
+
+[[endpoints]]
+name = "openai"
+scheme = "http"
+port = 8344
+base_path = "/v1"
+protocol = "openai"
+
+[capture]
+supported = true
+prepare = "sync"

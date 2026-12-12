@@ -1,0 +1,72 @@
+# scaleway-client configuration (CFG-01..04).
+# Copy to ~/.config/scaleway-client/config.toml and replace the placeholders.
+# This file holds *references* to secrets, never secret values (SEC-01).
+
+default_profile = "default"
+
+[profiles.default]
+organization_id = "<organization-uuid>"
+project_id = "<project-uuid>"
+zone = "fr-par-2"
+# Secret references. "keyring:<service>/<account>" reads the OS keyring.
+# "file:<key>" reads the opt-in protected TOML file configured below.
+access_key_ref = "keyring:scaleway-client/default-access-key"
+secret_key_ref = "keyring:scaleway-client/default-secret-key"
+# Trusted absolute path of the official scw binary (DISC-01).
+scw_path = "/usr/local/bin/scw"
+
+[timeouts]
+api_call_secs = 30
+startup_secs = 1200
+cleanup_secs = 600
+poll_interval_secs = 5
+
+[logging]
+level = "debug"
+
+[secrets]
+# Opt-in fallback for hosts without an OS keyring (headless Linux).
+# The file must have mode 0600. Leave commented to use the keyring only.
+# protected_file = "~/.config/scaleway-client/secrets.toml"
+
+# Explicit cost policy defaults. An environment may override them.
+[policy.cost]
+max_runtime_secs = 28800
+idle_timeout_secs = 3600
+# A hard limit that cannot be evaluated refuses the launch (FIN-04).
+# hourly_ceiling = { amount = "5.00", currency = "EUR" }
+# daily_budget = { amount = "50.00", currency = "EUR" }
+# monthly_budget = { amount = "500.00", currency = "EUR" }
+allowed_hardware = []
+
+# Operator-configured hourly rates, used when no verified rate is available.
+# Check current prices before relying on them; they are labelled "configured".
+# [policy.cost.rates."L40S-1-48G"]
+# amount = "0.00"
+# currency = "EUR"
+
+# Storage and public IP prices, used only for budget ESTIMATES (capture,
+# volume restore, residual cost of stopped runtimes). There are no built-in
+# values: check the current Scaleway price list for your zone and storage
+# class and write the amounts yourself. A monthly price is prorated per hour
+# as price / 730. Without this section storage is not estimated: capture and
+# restore are allowed under a monetary budget with a warning that says so.
+# All rates must use one currency.
+# [policy.cost.storage]
+# volume_gb_month = { amount = "<price per GB and month>", currency = "EUR" }
+# snapshot_gb_month = { amount = "<price per GB and month>", currency = "EUR" }
+# ip_hour = { amount = "<price per hour>", currency = "EUR" }
+
+# Explicit cleanup policy. Failed provisioning always compensates; these
+# values only bound local coordination and freshness.
+[policy.cleanup]
+lease_ttl_secs = 3600
+stale_after_secs = 3600
+
+# What `resource manage` may delegate to the upstream server. These are the
+# defaults. Identity, credential and self-configuration tools are always
+# denied and cannot be listed here.
+[policy.upstream]
+allowed_namespaces = ["instance", "block", "vpc", "ipam", "iam"]   # iam: ssh-key only
+allow_mutations = true
+denied_tools = []

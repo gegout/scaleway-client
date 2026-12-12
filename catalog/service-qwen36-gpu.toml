@@ -1,0 +1,34 @@
+# Qwen 3.6 on one NVIDIA L4 (24 GB), falling back to an L40S (48 GB).
+# The L4 is the cheapest Scaleway GPU the 35B model fits on.
+# Suspending stops the server: the volume with the 21.5 GB model stays, so
+# a resume takes seconds instead of a new download. The volume and the IP
+# keep billing while it is suspended.
+schema = "scaleway-client/v1"
+kind = "service"
+name = "qwen36-gpu"
+version = "1.0.0"
+description = "Qwen 3.6 inference on one NVIDIA GPU"
+tags = ["inference", "openai", "gpu", "qwen"]
+hardware = "gpu-l4"
+application = "qwen36-gpu"
+
+[base]
+# Not the default Ubuntu 26.04: Scaleway publishes no 26.04 GPU image yet.
+image = "ubuntu_noble_gpu_os_13_nvidia"
+disk_gb = 120
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"
+
+[policy]
+max_runtime_secs = 28800
+idle_timeout_secs = 1800
+lease_secs = 14400
+suspend_mode = "stop"
+reuse = true
+max_instances = 1
+
+[budget]
+max_hourly_price = { amount = "1.50", currency = "EUR" }
+max_cost_per_deployment = { amount = "10.00", currency = "EUR" }

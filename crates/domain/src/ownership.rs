@@ -1,0 +1,263 @@
+//! Ownership marker and ownership proof (CAT-05, INV-3).
+//!
+//! Format (chosen under OD-7, documented in `docs/lifecycle.md`):
+//!
+//! * resource name: `scwc-<deployment uuid, 32 hex>-<attempt uuid, first 12 hex>`
+//! * tags: `scaleway-client`, `scwc:deployment=<uuid>`, `scwc:attempt=<uuid>`
+//!
+//! Tags are written only where the discovered upstream schema supports them.
+//! A marker alone never authorizes deletion: the journal must also hold a
+//! record for the resource.
+
+use crate::ids::{AttemptId, DeploymentId};
+use serde::{Deserialize, Serialize};
+
+pub const MARKER_TOOL_TAG: &str = "scaleway-client";
+pub const MARKER_NAME_PREFIX: &str = "scwc-";
+const TAG_DEPLOYMENT: &str = "scwc:deployment=";
+const TAG_ATTEMPT: &str = "scwc:attempt=";
+const ATTEMPT_PREFIX_LEN: usize = 12;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct OwnershipMarker {
+    pub deployment: DeploymentId,
+    pub attempt: AttemptId,
+}
+
+/// What a provider observation says about our marker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MarkerEvidence {
+    /// Name or tags identify exactly this deployment and attempt.
+    Match,
+    /// The resource carries a scaleway-client marker for another attempt or
+    /// deployment, or a malformed one.
+    Conflict,
+    /// The resource carries no scaleway-client marker at all.
+    Absent,
+}
+
+/// Final answer to "may this attempt's cleanup touch this resource?".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OwnershipVerdict {
+    Owned,
+    Foreign,
+    Ambiguous,
+}
+
+impl OwnershipMarker {
+    pub fn new(deployment: DeploymentId, attempt: AttemptId) -> Self {
+        Self {
+            deployment,
+            attempt,
+        }
+    }
+
+    /// Resource name carrying the marker. 50 characters, valid as a hostname.
+    pub fn resource_name(&self) -> String {
+        let attempt = self.attempt.simple();
+        format!(
+            "{MARKER_NAME_PREFIX}{}-{}",
+            self.deployment.simple(),
+            &attempt[..ATTEMPT_PREFIX_LEN]
+        )
+    }
+
+    /// Name for a secondary resource of the attempt, e.g. its boot volume.
+    pub fn resource_name_with(&self, suffix: &str) -> String {
+        format!("{}-{suffix}", self.resource_name())
+    }
+
+    fn name_matches(&self, name: &str) -> bool {
+        let base = self.resource_name();
+        name == base
+            || name
+                .strip_prefix(base.as_str())
+                .is_some_and(|rest| rest.starts_with('-') && rest.len() > 1)
+    }
+
+    pub fn tags(&self) -> Vec<String> {
+        vec![
+            MARKER_TOOL_TAG.to_owned(),
+            format!("{TAG_DEPLOYMENT}{}", self.deployment),
+            format!("{TAG_ATTEMPT}{}", self.attempt),
+        ]
+    }
+
+    /// True when a name or tag set looks like it was written by this tool,
+    /// for any deployment. Used by inventory reconciliation to find possible
+    /// orphans after local state was lost.
+    pub fn looks_like_ours(name: Option<&str>, tags: &[String]) -> bool {
+        name.is_some_and(|n| n.starts_with(MARKER_NAME_PREFIX))
+            || tags.iter().any(|t| {
+                t == MARKER_TOOL_TAG || t.starts_with(TAG_DEPLOYMENT) || t.starts_with(TAG_ATTEMPT)
+            })
+    }
+
+    /// Compare an observed name and tag set against this marker.
+    pub fn evidence(&self, name: Option<&str>, tags: &[String]) -> MarkerEvidence {
+        let deployment_tag = tags.iter().find_map(|t| t.strip_prefix(TAG_DEPLOYMENT));
+        let attempt_tag = tags.iter().find_map(|t| t.strip_prefix(TAG_ATTEMPT));
+        let has_tag_marker = deployment_tag.is_some() || attempt_tag.is_some();
+        let has_name_marker = name.is_some_and(|n| n.starts_with(MARKER_NAME_PREFIX));
+
+        if !has_tag_marker && !has_name_marker {
+            return MarkerEvidence::Absent;
+        }
+
+        // Tags, when present, must both be present and both match.
+        if has_tag_marker {
+            let dep_ok = deployment_tag == Some(self.deployment.to_string().as_str());
+            let att_ok = attempt_tag == Some(self.attempt.to_string().as_str());
+            if !(dep_ok && att_ok) {
+                return MarkerEvidence::Conflict;
+            }
+        }
+        // A marker-shaped name, when present, must match too: either the
+        // exact marker name, or the marker name plus a `-suffix` (volumes).
+        if has_name_marker && !name.is_some_and(|n| self.name_matches(n)) {
+            return MarkerEvidence::Conflict;
+        }
+        MarkerEvidence::Match
+    }
+
+    /// Combine marker evidence with the journal (CAT-05).
+    ///
+    /// * `journal_recorded`: the journal holds an intent or outcome for this
+    ///   resource under this attempt.
+    /// * `derived_link`: for resources that cannot carry a marker (a boot
+    ///   volume generated by server creation, an IP on a schema without
+    ///   tags): the resource ID came from the response to a journaled
+    ///   mutation of this attempt, and inventory does not show it attached
+    ///   to anything else.
+    pub fn verdict(
+        evidence: MarkerEvidence,
+        journal_recorded: bool,
+        derived_link: bool,
+    ) -> OwnershipVerdict {
+        match (evidence, journal_recorded) {
+            (MarkerEvidence::Conflict, _) => OwnershipVerdict::Foreign,
+            (MarkerEvidence::Match, true) => OwnershipVerdict::Owned,
+            // A matching name without a journal record never authorizes
+            // deletion. It needs an operator.
+            (MarkerEvidence::Match, false) => OwnershipVerdict::Ambiguous,
+            (MarkerEvidence::Absent, true) if derived_link => OwnershipVerdict::Owned,
+            (MarkerEvidence::Absent, true) => OwnershipVerdict::Ambiguous,
+            (MarkerEvidence::Absent, false) => OwnershipVerdict::Foreign,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn marker() -> OwnershipMarker {
+        OwnershipMarker::new(DeploymentId::generate(), AttemptId::generate())
+    }
+
+    #[test]
+    fn name_fits_hostname_limits_and_identifies_tool_deployment_attempt() {
+        let m = marker();
+        let name = m.resource_name();
+        assert_eq!(name.len(), 50);
+        assert!(name.len() <= 63);
+        assert!(name.starts_with("scwc-"));
+        assert!(name.contains(&m.deployment.simple()));
+        assert!(
+            name.chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        );
+        let tags = m.tags();
+        assert!(tags.contains(&"scaleway-client".to_owned()));
+        assert!(tags.iter().any(|t| t.contains(&m.deployment.to_string())));
+        assert!(tags.iter().any(|t| t.contains(&m.attempt.to_string())));
+    }
+
+    #[test]
+    fn evidence_matches_name_or_tags_and_detects_conflicts() {
+        let m = marker();
+        let other = marker();
+        assert_eq!(
+            m.evidence(Some(&m.resource_name()), &[]),
+            MarkerEvidence::Match
+        );
+        assert_eq!(m.evidence(None, &m.tags()), MarkerEvidence::Match);
+        assert_eq!(
+            m.evidence(Some(&m.resource_name()), &m.tags()),
+            MarkerEvidence::Match
+        );
+        assert_eq!(
+            m.evidence(Some(&other.resource_name()), &[]),
+            MarkerEvidence::Conflict
+        );
+        assert_eq!(m.evidence(None, &other.tags()), MarkerEvidence::Conflict);
+        // A suffixed name (boot volume) matches; a longer hex run does not.
+        assert_eq!(
+            m.evidence(Some(&m.resource_name_with("vol0")), &[]),
+            MarkerEvidence::Match
+        );
+        assert_eq!(
+            m.evidence(Some(&format!("{}0", m.resource_name())), &[]),
+            MarkerEvidence::Conflict
+        );
+        // Our name but somebody else's tags: conflict, never a match.
+        assert_eq!(
+            m.evidence(Some(&m.resource_name()), &other.tags()),
+            MarkerEvidence::Conflict
+        );
+        // Only one of the two tags: malformed, conflict.
+        assert_eq!(
+            m.evidence(None, &[format!("scwc:deployment={}", m.deployment)]),
+            MarkerEvidence::Conflict
+        );
+        assert_eq!(
+            m.evidence(Some("my-own-server"), &["prod".to_owned()]),
+            MarkerEvidence::Absent
+        );
+        assert_eq!(m.evidence(None, &[]), MarkerEvidence::Absent);
+    }
+
+    #[test]
+    fn a_name_alone_never_authorizes_deletion() {
+        use MarkerEvidence as E;
+        use OwnershipVerdict as V;
+        assert_eq!(OwnershipMarker::verdict(E::Match, true, false), V::Owned);
+        assert_eq!(
+            OwnershipMarker::verdict(E::Match, false, false),
+            V::Ambiguous
+        );
+        assert_eq!(
+            OwnershipMarker::verdict(E::Match, false, true),
+            V::Ambiguous
+        );
+        assert_eq!(
+            OwnershipMarker::verdict(E::Conflict, true, true),
+            V::Foreign
+        );
+        assert_eq!(OwnershipMarker::verdict(E::Absent, true, true), V::Owned);
+        assert_eq!(
+            OwnershipMarker::verdict(E::Absent, true, false),
+            V::Ambiguous
+        );
+        assert_eq!(OwnershipMarker::verdict(E::Absent, false, true), V::Foreign);
+        assert_eq!(
+            OwnershipMarker::verdict(E::Absent, false, false),
+            V::Foreign
+        );
+    }
+
+    #[test]
+    fn looks_like_ours_spots_any_scaleway_client_marker() {
+        let m = marker();
+        assert!(OwnershipMarker::looks_like_ours(
+            Some(&m.resource_name()),
+            &[]
+        ));
+        assert!(OwnershipMarker::looks_like_ours(None, &m.tags()));
+        assert!(!OwnershipMarker::looks_like_ours(
+            Some("web-1"),
+            &["prod".to_owned()]
+        ));
+    }
+}

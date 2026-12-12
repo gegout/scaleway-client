@@ -1,0 +1,31 @@
+# SmolLM2 needs very little: two dedicated vCPUs and 8 GB are plenty.
+schema = "scaleway-client/v1"
+kind = "service"
+name = "smollm2-cpu"
+version = "1.0.0"
+description = "SmolLM2 inference on a small CPU-only instance"
+tags = ["inference", "openai", "cpu", "smollm2"]
+application = "smollm2-cpu"
+
+[[candidates]]
+type = "POP2-2C-8G"
+
+[[candidates]]
+type = "POP2-4C-16G"
+note = "used only when the smaller type is unavailable"
+
+[base]
+image = "ubuntu_resolute"   # Ubuntu 26.04, the default base
+disk_gb = 30
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"
+
+[policy]
+max_runtime_secs = 14400
+idle_timeout_secs = 1800
+lease_secs = 3600
+suspend_mode = "stop"
+reuse = true
+max_instances = 1

@@ -1,0 +1,20 @@
+# Gemma through the built-in `inference-snap` recipe (docs/installers.md).
+# Parameters are the recipe's own: snap, channel, revision, gpu,
+# min_free_disk_gb, http_port. The recipe reads the API address from
+# `<snap> status`; this manifest does not hard-code a port.
+#
+# The API listens on the guest's loopback address and has no authentication.
+# Reach it through `scaleway-client service tunnel`, not over the public IP.
+schema = "scaleway-client/v1"
+kind = "application"
+name = "inference-gemma"
+version = "1.0.0"
+description = "Gemma inference snap with an OpenAI-compatible API on the guest loopback"
+tags = ["gpu", "inference", "openai"]
+
+[install]
+recipe = { name = "inference-snap", version = "1", params = { snap = "gemma3", gpu = "nvidia" } }
+
+[idle]
+# Idle when no GPU is busier than 5 %.
+probe = "test \"$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | sort -n | tail -1)\" -lt 5"

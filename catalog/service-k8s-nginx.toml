@@ -1,0 +1,30 @@
+schema = "scaleway-client/v1"
+kind = "service"
+name = "k8s-nginx"
+version = "1.0.0"
+description = "Single-node Canonical Kubernetes with nginx running on it"
+tags = ["kubernetes", "k8s", "web"]
+application = "k8s-nginx"
+
+[[candidates]]
+type = "POP2-4C-16G"
+
+[[candidates]]
+type = "POP2-8C-32G"
+note = "used only when the smaller type is unavailable"
+
+[base]
+image = "ubuntu_resolute"   # Ubuntu 26.04, the default base
+disk_gb = 40
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"
+
+[policy]
+max_runtime_secs = 28800
+idle_timeout_secs = 3600
+lease_secs = 7200
+suspend_mode = "stop"
+reuse = true
+max_instances = 1

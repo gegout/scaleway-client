@@ -1,0 +1,17 @@
+# One NVIDIA L40S, no fallback.
+schema = "scaleway-client/v1"
+kind = "hardware"
+name = "gpu-l40s"
+version = "1.0.0"
+description = "One NVIDIA L40S (48 GB)"
+tags = ["gpu", "inference"]
+
+[requirements]
+min_vcpus = 8
+min_memory_gb = 96
+min_gpus = 1
+gpu_model = "L40S"
+min_disk_gb = 100
+
+[[candidates]]
+type = "L40S-1-48G"

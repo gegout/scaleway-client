@@ -1,0 +1,40 @@
+# Default budget for the project of the profile in use.
+# Set with: scaleway-client budget set catalog/budget-project-default.toml
+# Note: `catalog import catalog/` registers this budget too.
+#
+# A budget is a control loop, not a guarantee: provider billing is delayed,
+# storage and IPs bill while compute is stopped, and enforcement works only
+# while `scaleway-client supervisor run` is running.
+schema = "scaleway-client/v1"
+kind = "budget"
+name = "project-default"
+description = "5 EUR per day and 60 EUR per month for the whole project"
+scope = "project"
+max_instances = 2
+max_gpus = 1
+reserve_hours = 1
+
+[max_hourly_price]
+amount = "1.50"
+currency = "EUR"
+
+[[limits]]
+window = "day"
+amount = "5.00"
+currency = "EUR"
+
+[[limits]]
+window = "month"
+amount = "60.00"
+currency = "EUR"
+
+# Fractions of a limit.
+[thresholds]
+warn = 0.7
+throttle = 0.9
+hard_stop = 1.0
+
+[actions]
+throttle = ["notify", "reject_new", "cheaper_hardware", "reduce_concurrency", "suspend_idle"]
+# "release_runtime" is applied only when it is listed here.
+hard_stop = ["notify", "reject_new", "suspend_idle", "stop_running"]

@@ -1,0 +1,101 @@
+# Qwen 3.6 (35B) from Canonical's inference snap, on an NVIDIA GPU.
+# Live-validated on 12 December 2026 on an L4 (24 GB): the model uses about
+# 21.5 GB of VRAM and answers a short question in about 2.5 seconds.
+#
+# Why the first step exists: Scaleway's GPU images install a compute-only
+# NVIDIA driver. snapd exposes the host driver to snaps only when the GL
+# library of the same version as the loaded kernel module is present, so
+# without it the snap sees 0 MiB of VRAM and selects no model. The step
+# installs one consistent driver version including that library, then
+# reloads the kernel module. No reboot is needed.
+#
+# The model download is 21.5 GB: the first deployment takes 20 to 25
+# minutes. Capture the instance as an artifact to skip it next time.
+schema = "scaleway-client/v1"
+kind = "application"
+name = "qwen36-gpu"
+version = "1.0.0"
+description = "Qwen 3.6 inference snap on an NVIDIA GPU, with an OpenAI-compatible API on loopback"
+tags = ["inference", "openai", "gpu", "qwen"]
+
+[install]
+snaps = [{ name = "qwen3-6" }]
+
+[[install.steps]]
+name = "nvidia-driver-for-snaps"
+run = """
+set -e
+export DEBIAN_FRONTEND=noninteractive
+loaded=$(cat /sys/module/nvidia/version)
+if [ -e "/usr/lib/x86_64-linux-gnu/libnvidia-glcore.so.$loaded" ]; then
+  echo "driver $loaded already has its GL library"
+else
+  apt-get update -qq
+  apt-get install -y -qq libnvidia-gl-580-server nvidia-headless-580-server-open \\
+    nvidia-compute-utils-580-server libnvidia-compute-580-server nvidia-utils-580-server \\
+    >/var/log/scwc-nvidia.log 2>&1
+  systemctl stop nvidia-persistenced 2>/dev/null || true
+  snap stop qwen3-6 >/dev/null 2>&1 || true
+  for m in nvidia_uvm nvidia_drm nvidia_modeset nvidia; do modprobe -r $m 2>/dev/null || true; done
+  modprobe nvidia
+  modprobe nvidia_uvm
+  /usr/lib/snapd/snap-discard-ns qwen3-6 || true
+  snap start qwen3-6 >/dev/null 2>&1 || true
+fi
+loaded=$(cat /sys/module/nvidia/version)
+test -e "/usr/lib/x86_64-linux-gnu/libnvidia-glcore.so.$loaded"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+snap run --shell qwen3-6.server -c 'nvidia-smi --query-gpu=name,memory.total --format=csv,noheader' </dev/null
+"""
+sudo = true
+timeout_secs = 1800
+
+[[install.steps]]
+name = "select-engine-and-model"
+run = """
+set -e
+if qwen3-6 status | grep -q 'name: qwen3.6'; then
+  echo "a model is already selected"
+else
+  qwen3-6 use-engine --auto --assume-yes </dev/null
+fi
+qwen3-6 status
+"""
+sudo = true
+timeout_secs = 5400
+
+# The snap serves an OpenAI-compatible API on loopback, port 8342. Reach it
+# with `service exec` or `service tunnel <instance> --remote-port 8342`.
+[[health]]
+name = "model-loaded"
+kind = "command"
+run = """
+curl --silent --fail --max-time 20 http://localhost:8342/v1/models | grep -q '"id"'
+"""
+retries = 90
+interval_secs = 10
+
+[[health]]
+name = "openai-api"
+kind = "http"
+port = 8342
+path = "/v1/models"
+expect_status = 200
+retries = 30
+interval_secs = 10
+
+[[endpoints]]
+name = "openai"
+scheme = "http"
+port = 8342
+base_path = "/v1"
+protocol = "openai"
+
+[idle]
+probe = """
+test "$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | sort -n | tail -1)" -lt 5
+"""
+
+[capture]
+supported = true
+prepare = "sync"

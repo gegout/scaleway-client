@@ -1,0 +1,33 @@
+# Anbox Cloud appliance through the built-in `anbox-cloud-appliance` recipe
+# (docs/installers.md). Parameters are the recipe's own: gpu, require_kvm,
+# node_prepared.
+#
+# The recipe needs an Ubuntu Pro token, by reference only. Store the token
+# in the keyring first; never write it in a manifest.
+#
+# Initialization is gated until node_prepared = "yes": the documented
+# node preparation pipes a generated script into a root shell, which this
+# client does not do. See docs/installers.md, section 1.2.
+schema = "scaleway-client/v1"
+kind = "application"
+name = "anbox"
+version = "1.0.0"
+description = "Anbox Cloud appliance (Ubuntu Pro)"
+tags = ["anbox", "android"]
+
+[install]
+recipe = { name = "anbox-cloud-appliance", version = "1", params = { gpu = "none", require_kvm = "false" } }
+
+[secret_env]
+ubuntu_pro_token = "keyring:scaleway-client/ubuntu-pro-token"
+
+[[endpoints]]
+name = "dashboard"
+scheme = "https"
+port = 443
+base_path = "/"
+protocol = "http"
+
+[capture]
+# Cloning an attached, initialized appliance is not verified as supported.
+supported = false

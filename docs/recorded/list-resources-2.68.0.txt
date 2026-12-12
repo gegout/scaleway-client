@@ -1,0 +1,253 @@
+NAMESPACE                RESOURCE                   URI                                       SHORT
+account                  project                    scw://account/project                     List all Projects of an Organization
+account                  project                    scw://account/project                     List all resources across all zones
+annotations              binding                    scw://annotations/binding                 List all bindings, or filter by Scaleway Resource Name or value ID. Response order by ID.
+annotations              key                        scw://annotations/key                     List all keys, sorted alphabetically by name.
+annotations              key-value                  scw://annotations/key-value               List all keys and values for an organization, sorted alphabetically by key name and value name.
+annotations              value                      scw://annotations/value                   List all values, sorted alphabetically by name.
+apple-silicon            os                         scw://apple-silicon/os                    List all Operating Systems (OS)
+apple-silicon            private-network            scw://apple-silicon/private-network       List the Private Networks of a server
+apple-silicon            runner                     scw://apple-silicon/runner                List runner configurations associated with a server
+apple-silicon            server                     scw://apple-silicon/server                List all servers
+apple-silicon            server-type                scw://apple-silicon/server-type           List server types
+audit-trail              event                      scw://audit-trail/event                   List events
+audit-trail              product                    scw://audit-trail/product                 Retrieve the list of Scaleway resources for which you have Audit Trail events
+autoscaling              alerts                     scw://autoscaling/alerts                  List autoscaling group alerts
+autoscaling              group                      scw://autoscaling/group                   List autoscaling groups
+autoscaling              logs                       scw://autoscaling/logs                    List autoscaling group logs
+autoscaling              servers                    scw://autoscaling/servers                 List autoscaling group servers
+baremetal                offer                      scw://baremetal/offer                     List offers
+baremetal                options                    scw://baremetal/options                   List options
+baremetal                os                         scw://baremetal/os                        List available OSes
+baremetal                private-network            scw://baremetal/private-network           List the Private Networks of a server
+baremetal                server                     scw://baremetal/server                    List Elastic Metal servers for an Organization
+baremetal                server                     scw://baremetal/server                    List server events
+baremetal                settings                   scw://baremetal/settings                  List all settings
+billing                  budget                     scw://billing/budget                      List your budgets, filtering by `organization_id`.
+billing                  charge                     scw://billing/charge                      List charges
+billing                  consumption                scw://billing/consumption                 Get monthly consumption taxes
+billing                  consumption                scw://billing/consumption                 Get monthly consumption
+billing                  discount                   scw://billing/discount                    List discounts
+billing                  invoice                    scw://billing/invoice                     List discount lines
+billing                  invoice                    scw://billing/invoice                     List invoice lines
+billing                  invoice                    scw://billing/invoice                     List invoices
+block                    snapshot                   scw://block/snapshot                      List all snapshots
+block                    volume                     scw://block/volume                        List volumes
+block                    volume-type                scw://block/volume-type                   List volume types
+cockpit                  contact-point              scw://cockpit/contact-point               List contact points
+cockpit                  data-source                scw://cockpit/data-source                 List data sources
+cockpit                  grafana-user               scw://cockpit/grafana-user                (Deprecated) EOL 2026-01-20
+cockpit                  plan                       scw://cockpit/plan                        List plan types
+cockpit                  product-dashboards         scw://cockpit/product-dashboards          List Scaleway resources dashboards
+cockpit                  token                      scw://cockpit/token                       List tokens
+container                container                  scw://container/container                 List all containers the caller can access (read permission).
+container                domain                     scw://container/domain                    List all custom domains the caller can access (read permission).
+container                namespace                  scw://container/namespace                 List all namespaces the caller can access (read permission).
+container                token                      scw://container/token                     List all tokens
+container                trigger                    scw://container/trigger                   List all triggers the caller can access (read permission).
+datalab                  cluster-version            scw://datalab/cluster-version             List datalab resources
+datalab                  datalab                    scw://datalab/datalab                     List datalab resources
+datalab                  node-type                  scw://datalab/node-type                   List datalab resources
+datalab                  notebook-version           scw://datalab/notebook-version            List datalab resources
+dataviz                  deployment                 scw://dataviz/deployment                  Retrieve a list of DataViz deployments
+dataviz                  node-type                  scw://dataviz/node-type                   Retrieve a list of available node types
+dataviz                  user                       scw://dataviz/user                        Retrieve a list of deployment users
+dataviz                  version                    scw://dataviz/version                     List available DataViz versions
+datawarehouse            database                   scw://datawarehouse/database              List databases within a deployment
+datawarehouse            deployment                 scw://datawarehouse/deployment            List deployments
+datawarehouse            preset                     scw://datawarehouse/preset                List available presets
+datawarehouse            user                       scw://datawarehouse/user                  List users associated with a deployment
+datawarehouse            version                    scw://datawarehouse/version               List available ClickHouse® versions
+dns                      certificate                scw://dns/certificate                     List a user's TLS certificates
+dns                      record                     scw://dns/record                          List records within a DNS zone
+dns                      record                     scw://dns/record                          List name servers within a DNS zone
+dns                      version                    scw://dns/version                         List versions of a DNS zone
+dns                      zone                       scw://dns/zone                            List DNS zones
+domain                   contact                    scw://domain/contact                      List contacts
+domain                   domain                     scw://domain/domain                       List domains that can be renewed
+domain                   domain                     scw://domain/domain                       List domains
+domain                   host                       scw://domain/host                         List a domain's hostnames
+domain                   task                       scw://domain/task                         List inbound domain transfers
+domain                   task                       scw://domain/task                         List tasks
+domain                   tld                        scw://domain/tld                          List TLD offers
+edge-services            backend-stage              scw://edge-services/backend-stage         List backend stages
+edge-services            cache-stage                scw://edge-services/cache-stage           List cache stages
+edge-services            dns-stage                  scw://edge-services/dns-stage             List DNS stages
+edge-services            pipeline                   scw://edge-services/pipeline              List Head stage for your pipeline.
+edge-services            pipeline                   scw://edge-services/pipeline              List pipelines
+edge-services            plan                       scw://edge-services/plan                  List plans
+edge-services            purge-request              scw://edge-services/purge-request         List purge requests
+edge-services            route-rules                scw://edge-services/route-rules           List route rules
+edge-services            route-stage                scw://edge-services/route-stage           List route stages
+edge-services            tls-stage                  scw://edge-services/tls-stage             List TLS stages
+edge-services            waf-stage                  scw://edge-services/waf-stage             List WAF stages
+environmental-footprint  report                     scw://environmental-footprint/report      Get available impact reports
+file                     attachment                 scw://file/attachment                     List filesystems attachments
+file                     filesystem                 scw://file/filesystem                     List all filesystems
+file                     filesystem-type            scw://file/filesystem-type                List filesystems types
+fip                      ip                         scw://fip/ip                              List flexible IPs
+function                 cron                       scw://function/cron                       List all crons
+function                 domain                     scw://function/domain                     List all domain name bindings
+function                 function                   scw://function/function                   List all your functions
+function                 namespace                  scw://function/namespace                  List all your namespaces
+function                 runtime                    scw://function/runtime                    List function runtimes
+function                 token                      scw://function/token                      List all tokens
+function                 trigger                    scw://function/trigger                    List all triggers
+iam                      api-key                    scw://iam/api-key                         List API keys
+iam                      application                scw://iam/application                     List applications of an Organization
+iam                      group                      scw://iam/group                           List groups
+iam                      jwt                        scw://iam/jwt                             List JWTs
+iam                      log                        scw://iam/log                             List logs
+iam                      permission-set             scw://iam/permission-set                  List permission sets
+iam                      policy                     scw://iam/policy                          List policies of an Organization
+iam                      rule                       scw://iam/rule                            List rules of a given policy
+iam                      saml-certificates          scw://iam/saml-certificates               List SAML certificates
+iam                      scim-tokens                scw://iam/scim-tokens                     List SCIM tokens
+iam                      ssh-key                    scw://iam/ssh-key                         List SSH keys
+iam                      user                       scw://iam/user                            List users of an Organization
+inference                deployment                 scw://inference/deployment                List inference deployments
+inference                model                      scw://inference/model                     List available serverless models
+inference                model                      scw://inference/model                     List models
+inference                node-type                  scw://inference/node-type                 List available node types
+instance                 image                      scw://instance/image                      List Instance images
+instance                 ip                         scw://instance/ip                         List all flexible IPs
+instance                 placement-group            scw://instance/placement-group            List placement groups
+instance                 private-network-interface  scw://instance/private-network-interface  List private network interfaces
+instance                 security-group             scw://instance/security-group             List security groups
+instance                 security-group             scw://instance/security-group             List rules
+instance                 security-group             scw://instance/security-group             Get default rules
+instance                 server                     scw://instance/server                     List all Instances
+instance                 server                     scw://instance/server                     List Instance actions
+instance                 server-type                scw://instance/server-type                List Instance types
+instance                 snapshot                   scw://instance/snapshot                   List snapshots
+instance                 ssh                        scw://instance/ssh                        List manually added public keys
+instance                 template                   scw://instance/template                   List template user data keys
+instance                 template                   scw://instance/template                   List templates
+instance                 user-data                  scw://instance/user-data                  List user data keys
+instance                 volume                     scw://instance/volume                     List volumes
+instance                 volume-type                scw://instance/volume-type                List volume types
+interlink                connection                 scw://interlink/connection                List dedicated connections
+interlink                link                       scw://interlink/link                      List links
+interlink                partner                    scw://interlink/partner                   List available partners
+interlink                pop                        scw://interlink/pop                       List PoPs
+interlink                routing-policy             scw://interlink/routing-policy            List routing policies
+iot                      device                     scw://iot/device                          List devices
+iot                      hub                        scw://iot/hub                             List hubs
+iot                      network                    scw://iot/network                         List the networks
+iot                      route                      scw://iot/route                           List routes
+ipam                     ip                         scw://ipam/ip                             List existing IPs
+jobs                     definition                 scw://jobs/definition                     List all your job definitions with filters
+jobs                     run                        scw://jobs/run                            List all job runs with filters
+jobs                     secret                     scw://jobs/secret                         List secrets references within a job definition
+jobs                     trigger                    scw://jobs/trigger                        List triggers of a job definition
+k8s                      acl                        scw://k8s/acl                             List ACLs
+k8s                      cluster                    scw://k8s/cluster                         List available cluster types for a cluster
+k8s                      cluster                    scw://k8s/cluster                         List available versions for a Cluster
+k8s                      cluster                    scw://k8s/cluster                         List Clusters
+k8s                      cluster-type               scw://k8s/cluster-type                    List cluster types
+k8s                      node                       scw://k8s/node                            List Nodes in a Cluster
+k8s                      pool                       scw://k8s/pool                            List all user data related to a given pool.
+k8s                      pool                       scw://k8s/pool                            List Pools in a Cluster
+k8s                      version                    scw://k8s/version                         List all available Versions
+kafka                    cluster                    scw://kafka/cluster                       List Kafka clusters
+kafka                    node-type                  scw://kafka/node-type                     List available node types
+kafka                    users                      scw://kafka/users                         List kafka resources
+kafka                    version                    scw://kafka/version                       List Kafka versions
+keymanager               key                        scw://keymanager/key                      List keys
+lb                       acl                        scw://lb/acl                              List ACLs for a given frontend
+lb                       backend                    scw://lb/backend                          List the backends of a given Load Balancer
+lb                       backend                    scw://lb/backend                          List backend server statistics
+lb                       certificate                scw://lb/certificate                      List all SSL/TLS certificates on a given Load Balancer
+lb                       frontend                   scw://lb/frontend                         List frontends of a given Load Balancer
+lb                       ip                         scw://lb/ip                               List IP addresses
+lb                       lb                         scw://lb/lb                               List Load Balancers
+lb                       lb-types                   scw://lb/lb-types                         List all Load Balancer offer types
+lb                       private-network            scw://lb/private-network                  List Private Networks attached to a Load Balancer
+lb                       route                      scw://lb/route                            List all routes
+lb                       subscriber                 scw://lb/subscriber                       List all subscribers
+marketplace              category                   scw://marketplace/category                List existing image categories
+marketplace              image                      scw://marketplace/image                   List marketplace images
+marketplace              local-image                scw://marketplace/local-image             List local images from a specific image or version
+marketplace              version                    scw://marketplace/version                 List versions of an Image
+messageq                 deployment                 scw://messageq/deployment                 Retrieve a list of MessageQ deployments
+messageq                 node-type                  scw://messageq/node-type                  Retrieve a list of available node types
+messageq                 user                       scw://messageq/user                       Retrieve a list of deployment users
+messageq                 version                    scw://messageq/version                    List available MessageQ versions
+mnq                      nats                       scw://mnq/nats                            List NATS accounts
+mnq                      nats                       scw://mnq/nats                            List NATS credentials
+mnq                      sns                        scw://mnq/sns                             List Topics and Events credentials
+mnq                      sqs                        scw://mnq/sqs                             List Queues credentials
+mongodb                  database                   scw://mongodb/database                    List databases in a Database Instance
+mongodb                  instance                   scw://mongodb/instance                    List MongoDB® Database Instances
+mongodb                  maintenance                scw://mongodb/maintenance                 List all the maintenances of a MongoDB® Database Instance.
+mongodb                  node-type                  scw://mongodb/node-type                   List available node types
+mongodb                  snapshot                   scw://mongodb/snapshot                    List snapshots
+mongodb                  user                       scw://mongodb/user                        List users of a Database Instance
+mongodb                  version                    scw://mongodb/version                     List available MongoDB® major versions
+object                   bucket                     scw://object/bucket                       List S3 buckets
+partner                  organization               scw://partner/organization                List Organizations
+product-catalog          product                    scw://product-catalog/product             List all available products
+rdb                      acl                        scw://rdb/acl                             List ACL rules of a Database Instance
+rdb                      backup                     scw://rdb/backup                          List database backups
+rdb                      database                   scw://rdb/database                        List databases in a Database Instance
+rdb                      endpoint                   scw://rdb/endpoint                        Lists a Database Instance's endpoints
+rdb                      engine                     scw://rdb/engine                          List available database engines
+rdb                      instance                   scw://rdb/instance                        List Database Instances
+rdb                      log                        scw://rdb/log                             List available logs of a Database Instance
+rdb                      log                        scw://rdb/log                             List remote Database Instance logs details
+rdb                      node-type                  scw://rdb/node-type                       List available node types
+rdb                      privilege                  scw://rdb/privilege                       List user privileges for a database
+rdb                      snapshot                   scw://rdb/snapshot                        List snapshots
+rdb                      user                       scw://rdb/user                            List users of a Database Instance
+redis                    cluster                    scw://redis/cluster                       List Redis™ Database Instances
+redis                    node-type                  scw://redis/node-type                     List available node types
+redis                    version                    scw://redis/version                       List available Redis™ versions
+redis                    version                    scw://redis/version                       List available settings from a Redis™ version
+registry                 image                      scw://registry/image                      List images
+registry                 namespace                  scw://registry/namespace                  List namespaces
+registry                 tag                        scw://registry/tag                        List tags
+s2s-vpn                  connection                 scw://s2s-vpn/connection                  List connections
+s2s-vpn                  customer-gateway           scw://s2s-vpn/customer-gateway            List customer gateways
+s2s-vpn                  routing-policy             scw://s2s-vpn/routing-policy              List routing policies
+s2s-vpn                  vpn-gateway                scw://s2s-vpn/vpn-gateway                 List VPN gateways
+s2s-vpn                  vpn-gateway-type           scw://s2s-vpn/vpn-gateway-type            List VPN gateway types
+sdb-sql                  backup                     scw://sdb-sql/backup                      List your Serverless SQL Database backups
+sdb-sql                  database                   scw://sdb-sql/database                    List your Serverless SQL Databases
+searchdb                 deployment                 scw://searchdb/deployment                 Retrieve a list of Cloud Essentials for OpenSearch deployments
+searchdb                 node-types                 scw://searchdb/node-types                 Retrieve a list of available node types
+searchdb                 user                       scw://searchdb/user                       Retrieve a list of deployment users
+searchdb                 versions                   scw://searchdb/versions                   List available Cloud Essentials for OpenSearch versions
+secret                   secret                     scw://secret/secret                       List secrets
+secret                   version                    scw://secret/version                      List versions of a secret using the secret's ID
+tem                      blocklists                 scw://tem/blocklists                      List blocklists
+tem                      domain                     scw://tem/domain                          List domains
+tem                      email                      scw://tem/email                           List emails
+tem                      offer-subscriptions        scw://tem/offer-subscriptions             Get information about subscribed offers
+tem                      offers                     scw://tem/offers                          List the available offers.
+tem                      pools                      scw://tem/pools                           Get information about a sending pool.
+tem                      webhook                    scw://tem/webhook                         List Webhooks
+tem                      webhook                    scw://tem/webhook                         List Webhook triggered events
+vpc                      ingress-rule               scw://vpc/ingress-rule                    List ingress rules
+vpc                      private-network            scw://vpc/private-network                 List Private Networks
+vpc                      route                      scw://vpc/route                           Return routes with associated next hop data
+vpc                      vpc                        scw://vpc/vpc                             List VPCs
+vpc                      vpc-connector              scw://vpc/vpc-connector                   List VPC connectors
+vpc-gw                   gateway                    scw://vpc-gw/gateway                      List Public Gateways
+vpc-gw                   gateway-network            scw://vpc-gw/gateway-network              List Public Gateway connections to Private Networks
+vpc-gw                   gateway-type               scw://vpc-gw/gateway-type                 List Public Gateway types
+vpc-gw                   ip                         scw://vpc-gw/ip                           List IPs
+vpc-gw                   pat-rule                   scw://vpc-gw/pat-rule                     List PAT rules
+webhosting               backup                     scw://webhosting/backup                   List all available backups for a hosting account.
+webhosting               backup-item                scw://webhosting/backup-item              List items within a specific backup, grouped by type.
+webhosting               control-panel              scw://webhosting/control-panel            "List the control panels type: cpanel or plesk."
+webhosting               database                   scw://webhosting/database                 "List all databases within your hosting plan"
+webhosting               database-user              scw://webhosting/database-user            "List all database users"
+webhosting               freedomain                 scw://webhosting/freedomain               Retrieve the list of free root domains available for a Web Hosting.
+webhosting               ftp-account                scw://webhosting/ftp-account              List all FTP accounts within your hosting plan.
+webhosting               hosting                    scw://webhosting/hosting                  List all Web Hosting plans
+webhosting               mail-account               scw://webhosting/mail-account             List all mail accounts within your hosting plan.
+webhosting               offer                      scw://webhosting/offer                    List all available hosting offers along with their specific options.
+webhosting               progress                   scw://webhosting/progress                 List recent progresses associated with a specific backup, grouped by type.
+webhosting               website                    scw://webhosting/website                  List all websites for a specific hosting.
+workflows                definition                 scw://workflows/definition                List all your workflow definitions with filters
+workflows                run                        scw://workflows/run                       List all your workflow runs with filters

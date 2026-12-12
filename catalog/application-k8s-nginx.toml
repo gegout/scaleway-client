@@ -1,0 +1,97 @@
+# Canonical Kubernetes from the `k8s` snap: a single-node cluster, then an
+# nginx Deployment (2 replicas) behind a NodePort Service on port 30080.
+# Live-validated on 12 December 2026 (Ubuntu 26.04, POP2-4C-16G, Kubernetes
+# 1.36.8): ready in about two minutes, and healthy again after a suspend and
+# resume.
+schema = "scaleway-client/v1"
+kind = "application"
+name = "k8s-nginx"
+version = "1.0.0"
+description = "Canonical Kubernetes (k8s snap), single node, with an nginx Deployment published on NodePort 30080"
+tags = ["kubernetes", "k8s", "container", "web"]
+
+[install]
+snaps = [{ name = "k8s", channel = "1.36-classic/stable", classic = true }]
+
+[[install.steps]]
+name = "bootstrap-cluster"
+run = """
+set -e
+if ! k8s status >/dev/null 2>&1; then
+  k8s bootstrap
+fi
+k8s status --wait-ready --timeout 15m
+k8s kubectl get nodes -o wide
+"""
+sudo = true
+timeout_secs = 1800
+
+[[install.steps]]
+name = "deploy-nginx"
+run = """
+set -e
+cat <<'YAML' | k8s kubectl apply -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: docker.io/library/nginx:1.27
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx
+spec:
+  type: NodePort
+  selector:
+    app: nginx
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080
+YAML
+k8s kubectl rollout status deployment/nginx --timeout=600s
+k8s kubectl get pods,svc -o wide
+"""
+sudo = true
+timeout_secs = 1800
+
+[[health]]
+name = "cluster"
+kind = "command"
+run = "k8s status --wait-ready --timeout 2m >/dev/null && test \"$(k8s kubectl get deployment nginx -o jsonpath='{.status.readyReplicas}')\" = 2"
+retries = 30
+interval_secs = 10
+
+[[health]]
+name = "nginx"
+kind = "http"
+port = 30080
+path = "/"
+expect_status = 200
+retries = 30
+interval_secs = 10
+
+[[endpoints]]
+name = "nginx"
+scheme = "http"
+port = 30080
+base_path = "/"
+protocol = "http"
+
+[capture]
+supported = false

@@ -1,0 +1,54 @@
+# Nemotron reference environment (LIFE-02, spec 8.1).
+# Register with: scaleway-client env register environments/nemotron.example.toml
+# These values are deployment requirements supplied by the project owner.
+
+name = "nemotron"
+description = "Nemotron 3 Nano inference, restored from the golden snapshot"
+profile = "default"
+zone = "fr-par-2"
+# /exit and /quit keep a healthy runtime and print a billing warning (OD-9).
+exit_policy = "keep_running"
+
+[base]
+# Fixed artifact. Never substituted or modified during fallback (INV-7).
+snapshot = "1b552e81-401d-4c15-b0b2-3c89e2d46c28"
+
+# Exact fallback order. One attempt per candidate. Zone never changes.
+[[candidates]]
+type = "L40S-1-48G"
+
+[[candidates]]
+type = "L40S-2-48G"
+note = "may cost more than L40S-1 while only one GPU is used"
+
+[[candidates]]
+type = "H100-1-80G"
+note = "needs storage and boot compatibility plus a passing guest inference check"
+requires_inference_check = true
+
+[[endpoints]]
+# Public Nginx port. 8331 is management, 8332 the internal backend; neither
+# is the chat endpoint.
+name = "chat"
+scheme = "http"
+port = 8330
+base_path = "/v1"
+
+[chat]
+endpoint = "chat"
+model = "nemotron-3-nano-30b-a3b-q4-k-m"
+temperature = 0.7
+max_tokens = 4096
+# Separate bearer token, by reference (SEC-04).
+api_key_ref = "keyring:scaleway-client/nemotron-api-key"
+# Plain HTTP exposes the token and the conversation on the network.
+# This flag is the explicit acceptance; a warning is printed each session.
+allow_plain_http = true
+
+[health]
+# Poll GET /v1/models until the model is listed.
+models_probe = true
+
+[health.smoke_test]
+prompt = "Reply with the single word: ready"
+max_tokens = 16
