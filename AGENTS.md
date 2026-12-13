@@ -37,6 +37,7 @@ Version 2 added no crate. Where its subsystems live:
 | Supervisor | — | `supervisor.rs` (`Supervisor`) | `cli/src/commands/supervisor.rs` (systemd unit) |
 | Upstream delegation | — | `delegate.rs` (`Delegation`, `MutationGate`), `gate.rs` (`BudgetGate`) | `adapters-scaleway/src/adapter.rs` (`UpstreamGateway`) |
 | Agent integration | — | — | `cli/src/agents.rs` |
+| Inference snap appliance builder | — | `inference_build.rs` (manifest, record, `Lifecycle::validate_appliance`), `inference_snaps.rs` (documented snaps and ports), `app_inference.rs` (facade) | `scwc-installers` (`inference_appliance.rs`), `cli/src/commands/inference.rs` |
 
 The application crate may not parse TOML or read files: that is why
 manifest I/O is a port. Storage is still SQLite: JSON documents in the
@@ -51,7 +52,7 @@ Never edit a shipped migration; add a new one. See `docs/architecture.md`.
 | INV-2 | No new provisioning while a previous cleanup is unresolved. This includes billable delegated calls. |
 | INV-3 | A protected artifact or a foreign resource is never deleted or mutated. A snapshot retained by a service instance is never deleted without an explicit flag. |
 | INV-4 | No guessed upstream tool names or schemas. Delegation uses only tools that discovery returned. |
-| INV-5 | No secrets in logs, state, journal, audit, skills or agent responses. |
+| INV-5 | No secrets in logs, state, journal, audit, skills or agent responses. One exception, requested by the owner on 13 December 2026: the API key this client generates for an inference snap appliance is returned to whoever asked for that appliance (`App::inference_access`). It is still never written to the state database, the journal, the audit trail, a log or a stored operation result. |
 | INV-6 | No interactive configuration prompts at runtime. |
 | INV-7 | Zone fallback only for a service that lists zones explicitly and boots from an image label. A snapshot or artifact base is zonal and is never substituted. Plain environments never change zone. |
 | INV-8 | Estimated costs are never presented as provider-reported costs. Reported, estimated and projected figures are never merged. |
@@ -59,8 +60,9 @@ Never edit a shipped migration; add a new one. See `docs/architecture.md`.
 
 Version 2 also changed three spec rules:
 
-- **MCP surface (MCP-02/03).** The local server has 44 tools: the 22 of the
-  spec and the 22 of design v2 section 9. Add a tool only with its facade
+- **MCP surface (MCP-02/03).** The local server has 50 tools: the 22 of the
+  spec, the 22 of design v2 section 9 and the 6 `inference_snap_*` tools of the
+  appliance builder (`docs/inference-appliance.md`). Add a tool only with its facade
   method, its strict schema and a parity test.
 - **Guest commands.** They run only on the guest of a deployment this
   client owns (`Services::ready_target`, `Lifecycle::exec`). Nothing a
@@ -92,7 +94,8 @@ How the code keeps them:
 - **Every cost-generating operation passes `BudgetEngine::authorize`**
   (or `authorize_and_reserve`) before anything is created or restarted:
   service deploy and resume, environment deploy and build, capture, volume
-  restore, artifact build, billable delegated calls. A new billable path
+  restore, artifact build, billable delegated calls, and every billable
+  step of an inference appliance build. A new billable path
   must call it too. The one deliberate exception is the snapshot of a
   `release` suspend, which reduces spend and is not gated.
 - **Delegated mutations pass `MutationGate`.** `Delegation::run` calls
@@ -106,6 +109,22 @@ How the code keeps them:
 - **Retained data is kept.** `service destroy` deletes retained snapshots
   only with `delete_retained`. The supervisor suspends; it never deletes a
   snapshot, a registered artifact or anything foreign.
+- **A generated API key leaves in one place.** Reports are stored by
+  `run_op` without the key; `inference_build`, `inference_capture` and
+  `inference_deploy` add `access` after `run_op` returned, from the key
+  store (`CredentialStore::generate`, reference `generated:<name>`). Do not
+  put a key into anything `run_op`, `appliance_save` or the audit writes.
+- **The public port of an appliance is not configurable.** 443 for HTTPS,
+  80 for plain HTTP (`InferenceManifest::public_port`).
+- **Snap facts come from the documentation or from the snap.** The
+  registry in `inference_snaps.rs` holds only what the inference snaps
+  documentation states (names, ports). Engines and model identifiers are
+  read from the installed snap; never add a guessed one.
+- **Estimates are information.** `estimates.rs` and the estimates file
+  (`docs/estimates.md`) give expected durations and costs before a run and
+  record durations after it. They never gate a run, never replace the
+  budget engine, and are always labelled as estimates (INV-8). Only a
+  successful run that really ran is a sample.
 - **Secrets travel by reference.** Manifests, requests, documents and audit
   entries hold `file:` or `keyring:` references. Values are resolved at run
   time and reach the guest in a file of mode 0600, never on a command line.
@@ -119,7 +138,7 @@ How the code keeps them:
 | Build, test, run with fakes | Allowed |
 | `scw version`, `scw mcp server list-tools`, `list-resources` without credentials | Allowed if `scw` is installed |
 | Read-only Scaleway calls through a `read-only=true` session and an owner-configured profile | Allowed; log each call family in `docs/progress.md` |
-| Creating, changing or deleting cloud resources (including `service deploy`, `resume`, `suspend`, `destroy`, `artifact build`, `resource manage`, a real supervisor tick); SSH to guests; paid inference | Not allowed without separate, explicit owner approval, per session |
+| Creating, changing or deleting cloud resources (including `service deploy`, `resume`, `suspend`, `destroy`, `artifact build`, `inference-snap build`, `capture`, `deploy`, `destroy`, `resource manage`, a real supervisor tick); SSH to guests; paid inference | Not allowed without separate, explicit owner approval, per session |
 | `git push`, publishing, adding remotes | Not allowed without approval |
 | Installing skills into an agent directory; `agent install`; `supervisor install` | Only on request |
 | Writing `~/.config/scw`, `scw init`, `scw config set`; writing `~/.claude.json` | Never |

@@ -32,7 +32,7 @@ pub const VERSION: &str = "1";
 const DEFAULT_MIN_FREE_DISK_GB: u32 = 20;
 /// "Inference snaps use CUDA Toolkit 12.9, so they need NVIDIA driver
 /// version 575 or higher" (Install drivers how-to).
-const MIN_NVIDIA_DRIVER: u32 = 575;
+pub(crate) const MIN_NVIDIA_DRIVER: u32 = 575;
 const INSTALL_TIMEOUT_SECS: u64 = 3600;
 
 const KEYS: [&str; 10] = [
@@ -88,11 +88,11 @@ fn is_loopback_literal(value: &str) -> bool {
     value == "127.0.0.1"
 }
 
-fn is_ipv4_literal(value: &str) -> bool {
+pub(crate) fn is_ipv4_literal(value: &str) -> bool {
     value.len() <= 15 && value.parse::<std::net::Ipv4Addr>().is_ok()
 }
 
-fn is_simple_word(value: &str) -> bool {
+pub(crate) fn is_simple_word(value: &str) -> bool {
     let bytes = value.as_bytes();
     !bytes.is_empty()
         && bytes.len() <= 64
@@ -274,7 +274,7 @@ pub fn parse_status(text: &str) -> SnapStatus {
 
 /// Model and engine names are data from the guest. Only a plain token is
 /// accepted.
-fn is_model_id(value: &str) -> bool {
+pub(crate) fn is_model_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 128
         && value
@@ -324,7 +324,7 @@ pub fn parse_local_url(url: &str) -> Option<LocalUrl> {
     })
 }
 
-fn first_model_id(body: &str) -> Option<String> {
+pub(crate) fn first_model_id(body: &str) -> Option<String> {
     let value: serde_json::Value = serde_json::from_str(body).ok()?;
     let id = value
         .get("data")?
@@ -335,17 +335,99 @@ fn first_model_id(body: &str) -> Option<String> {
     is_model_id(id).then(|| id.to_owned())
 }
 
-fn choices_count(body: &str) -> Option<usize> {
+pub(crate) fn choices_count(body: &str) -> Option<usize> {
     let value: serde_json::Value = serde_json::from_str(body).ok()?;
     Some(value.get("choices")?.as_array()?.len())
 }
 
-fn check(name: &str, ok: bool, detail: String) -> HealthCheck {
+pub(crate) fn check(name: &str, ok: bool, detail: String) -> HealthCheck {
     HealthCheck {
         name: name.to_owned(),
         ok,
         detail,
     }
+}
+
+/// Install the snap, or refresh it to the wanted revision. Shared with the
+/// `inference-snap-appliance` recipe. Returns whether anything changed.
+pub(crate) async fn install_snap(
+    step: &mut Step<'_>,
+    snap: &str,
+    channel: Option<&str>,
+    revision: Option<&str>,
+) -> Result<bool, InstallError> {
+    let channel = channel.map(str::to_owned);
+    let revision = revision.map(str::to_owned);
+    let mut flags: Vec<String> = Vec::new();
+    if let Some(c) = &channel {
+        flags.push(format!("--channel={c}"));
+    }
+    if let Some(r) = &revision {
+        flags.push(format!("--revision={r}"));
+    }
+
+    let changed = match snap_installed(step, snap).await? {
+        None => {
+            let mut argv = vec!["snap".to_owned(), "install".to_owned(), snap.to_owned()];
+            argv.extend(flags);
+            step.run_ok(GuestCommand::new(argv).sudo().timeout(INSTALL_TIMEOUT_SECS))
+                .await?;
+            true
+        }
+        Some(row) => {
+            let revision_differs = revision.as_ref().is_some_and(|r| *r != row.revision);
+            if revision_differs {
+                let mut argv = vec!["snap".to_owned(), "refresh".to_owned(), snap.to_owned()];
+                argv.extend(flags);
+                step.run_ok(GuestCommand::new(argv).sudo().timeout(INSTALL_TIMEOUT_SECS))
+                    .await?;
+                true
+            } else {
+                if let Some(c) = &channel
+                    && normalize_channel(c) != normalize_channel(&row.tracking)
+                {
+                    return Err(step.err(
+                        FailureClass::Configuration,
+                        &format!(
+                            "snap {snap} is already installed and tracks {}, not {c}; this \
+                             recipe does not switch the channel of an existing install",
+                            row.tracking
+                        ),
+                    ));
+                }
+                step.note(&format!(
+                    "snap {snap} already installed at revision {}; nothing to install",
+                    row.revision
+                ));
+                false
+            }
+        }
+    };
+
+    if changed {
+        let Some(row) = snap_installed(step, snap).await? else {
+            return Err(step.err(
+                FailureClass::Health,
+                &format!("snap {snap} is not installed after the install command"),
+            ));
+        };
+        if let Some(r) = &revision
+            && *r != row.revision
+        {
+            return Err(step.err(
+                FailureClass::Health,
+                &format!(
+                    "snap {snap} is at revision {} after install, expected {r}",
+                    row.revision
+                ),
+            ));
+        }
+        step.note(&format!(
+            "snap {snap} installed: version {}, revision {}, tracking {}",
+            row.version, row.revision, row.tracking
+        ));
+    }
+    Ok(changed)
 }
 
 // ---------------------------------------------------------------------------
@@ -493,75 +575,13 @@ impl Installer for InferenceSnap {
         let mut step = Step::new(ctx, "install");
         let snap = params.snap.as_str();
 
-        let mut flags: Vec<String> = Vec::new();
-        if let Some(c) = &params.channel {
-            flags.push(format!("--channel={c}"));
-        }
-        if let Some(r) = &params.revision {
-            flags.push(format!("--revision={r}"));
-        }
-
-        let changed = match snap_installed(&mut step, snap).await? {
-            None => {
-                let mut argv = vec!["snap".to_owned(), "install".to_owned(), snap.to_owned()];
-                argv.extend(flags);
-                step.run_ok(GuestCommand::new(argv).sudo().timeout(INSTALL_TIMEOUT_SECS))
-                    .await?;
-                true
-            }
-            Some(row) => {
-                let revision_differs = params.revision.as_ref().is_some_and(|r| *r != row.revision);
-                if revision_differs {
-                    let mut argv = vec!["snap".to_owned(), "refresh".to_owned(), snap.to_owned()];
-                    argv.extend(flags);
-                    step.run_ok(GuestCommand::new(argv).sudo().timeout(INSTALL_TIMEOUT_SECS))
-                        .await?;
-                    true
-                } else {
-                    if let Some(c) = &params.channel
-                        && normalize_channel(c) != normalize_channel(&row.tracking)
-                    {
-                        return Err(step.err(
-                            FailureClass::Configuration,
-                            &format!(
-                                "snap {snap} is already installed and tracks {}, not {c}; this \
-                                 recipe does not switch the channel of an existing install",
-                                row.tracking
-                            ),
-                        ));
-                    }
-                    step.note(&format!(
-                        "snap {snap} already installed at revision {}; nothing to install",
-                        row.revision
-                    ));
-                    false
-                }
-            }
-        };
-
-        if changed {
-            let Some(row) = snap_installed(&mut step, snap).await? else {
-                return Err(step.err(
-                    FailureClass::Health,
-                    &format!("snap {snap} is not installed after the install command"),
-                ));
-            };
-            if let Some(r) = &params.revision
-                && *r != row.revision
-            {
-                return Err(step.err(
-                    FailureClass::Health,
-                    &format!(
-                        "snap {snap} is at revision {} after install, expected {r}",
-                        row.revision
-                    ),
-                ));
-            }
-            step.note(&format!(
-                "snap {snap} installed: version {}, revision {}, tracking {}",
-                row.version, row.revision, row.tracking
-            ));
-        }
+        let changed = install_snap(
+            &mut step,
+            snap,
+            params.channel.as_deref(),
+            params.revision.as_deref(),
+        )
+        .await?;
         Ok(step.finish(changed))
     }
 
@@ -681,6 +701,7 @@ impl Installer for InferenceSnap {
                         "30".to_owned(),
                         format!("{url}/models"),
                     ])
+                    .machine_output()
                     .timeout(60),
                 )
                 .await?;
@@ -753,6 +774,7 @@ impl Installer for InferenceSnap {
                     "-d".to_owned(),
                     body,
                 ])
+                .machine_output()
                 .timeout(150),
             )
             .await?;

@@ -91,6 +91,33 @@ impl HttpInferenceClient {
         Ok(Self { http, limits })
     }
 
+    /// The client for one endpoint. An endpoint that names a certificate
+    /// to trust gets its own client with that certificate added to the
+    /// roots; verification stays on.
+    fn http_for(&self, endpoint: &InferenceEndpoint) -> Result<reqwest::Client, InferenceError> {
+        let Some(pem) = &endpoint.trusted_certificate_pem else {
+            return Ok(self.http.clone());
+        };
+        let certificate = reqwest::Certificate::from_pem(pem.as_bytes()).map_err(|_| {
+            failure(
+                InferenceErrorKind::Protocol,
+                "the certificate to trust for this endpoint is not a PEM certificate".to_owned(),
+            )
+        })?;
+        reqwest::Client::builder()
+            .connect_timeout(self.limits.connect_timeout)
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .add_root_certificate(certificate)
+            .build()
+            .map_err(|e| {
+                failure(
+                    InferenceErrorKind::Protocol,
+                    format!("cannot build the HTTP client: {}", transport_text(e)),
+                )
+            })
+    }
+
     pub fn limits(&self) -> &InferenceLimits {
         &self.limits
     }
@@ -99,7 +126,10 @@ impl HttpInferenceClient {
         &self,
         endpoint: &InferenceEndpoint,
     ) -> Result<Vec<String>, InferenceError> {
-        let request = authorize(self.http.get(url(endpoint, "models")), endpoint)?;
+        let request = authorize(
+            self.http_for(endpoint)?.get(url(endpoint, "models")),
+            endpoint,
+        )?;
         let mut response = request.send().await.map_err(send_error)?;
         let status = response.status();
         if !status.is_success() {
@@ -158,7 +188,7 @@ impl HttpInferenceClient {
             stream: true,
         };
         let http_request = authorize(
-            self.http
+            self.http_for(endpoint)?
                 .post(url(endpoint, "chat/completions"))
                 .header(ACCEPT, "text/event-stream")
                 .json(&body),
@@ -388,6 +418,19 @@ impl StreamState {
             // Deliver first, then record: `content` is what the sink saw.
             sink.on_text(text);
             self.content.push_str(text);
+        }
+        // Reasoning models stream their thinking in a field of its own
+        // before the answer. It is passed on, never added to the answer.
+        let reasoning = ["reasoning_content", "reasoning"].iter().find_map(|field| {
+            choice
+                .get("delta")
+                .and_then(|part| part.get(field))
+                .and_then(Value::as_str)
+        });
+        if let Some(reasoning) = reasoning
+            && !reasoning.is_empty()
+        {
+            sink.on_reasoning(reasoning);
         }
         if let Some(reason) = choice.get("finish_reason").and_then(Value::as_str) {
             self.finish_reason = Some(reason.to_string());
@@ -710,5 +753,34 @@ mod tests {
             HeaderValue::from_static("Wed, 21 Oct 2015 07:28:00 GMT"),
         );
         assert_eq!(retry_after_secs(&headers), None);
+    }
+
+    #[test]
+    fn reasoning_deltas_reach_the_sink_and_stay_out_of_the_answer() {
+        #[derive(Default)]
+        struct Both {
+            text: String,
+            reasoning: String,
+        }
+        impl ChunkSink for Both {
+            fn on_text(&mut self, text: &str) {
+                self.text.push_str(text);
+            }
+            fn on_reasoning(&mut self, text: &str) {
+                self.reasoning.push_str(text);
+            }
+        }
+        let mut sink = Both::default();
+        let mut state = StreamState::default();
+        for payload in [
+            r#"{"choices":[{"delta":{"reasoning_content":"think "}}]}"#,
+            r#"{"choices":[{"delta":{"reasoning":"more"}}]}"#,
+            r#"{"choices":[{"delta":{"content":"ready"},"finish_reason":"stop"}]}"#,
+        ] {
+            state.on_payload(payload, &mut sink).unwrap();
+        }
+        assert_eq!(sink.reasoning, "think more");
+        assert_eq!(sink.text, "ready");
+        assert_eq!(state.content, "ready");
     }
 }

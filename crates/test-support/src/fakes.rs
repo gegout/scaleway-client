@@ -99,6 +99,26 @@ impl CredentialStore for FakeCredentials {
             .map(|v| SecretString::from(v.clone()))
             .ok_or_else(|| CredentialError::NotFound(reference.to_owned()))
     }
+
+    /// Deterministic: the n-th generated key ends in n, so a test can tell
+    /// two keys of the same name apart.
+    async fn generate(&self, name: &str) -> Result<SecretString, CredentialError> {
+        let mut secrets = lock(&self.secrets);
+        let n = secrets
+            .get("generated-count")
+            .and_then(|v| v.parse::<u32>().ok())
+            .unwrap_or(0)
+            + 1;
+        secrets.insert("generated-count".to_owned(), n.to_string());
+        let key = format!("scwc-test-generated-key-{n:04}");
+        secrets.insert(format!("{GENERATED_SCHEME}{name}"), key.clone());
+        Ok(SecretString::from(key))
+    }
+
+    async fn forget(&self, name: &str) -> Result<(), CredentialError> {
+        lock(&self.secrets).remove(&format!("{GENERATED_SCHEME}{name}"));
+        Ok(())
+    }
 }
 
 // --- inference --------------------------------------------------------------------
@@ -112,8 +132,26 @@ pub fn inference_error(kind: InferenceErrorKind, message: &str) -> InferenceErro
     }
 }
 
+/// An appliance as seen from outside: an authenticated public port and
+/// ports that must not answer.
+#[derive(Debug, Clone)]
+pub struct ApplianceSim {
+    pub public_port: u16,
+    pub model: String,
+    /// The public port answers without a token (a broken proxy).
+    pub accept_anonymous: bool,
+    /// Other ports that answer from outside (a broken firewall).
+    pub open_ports: Vec<u16>,
+    /// The public port serves this self-signed certificate: a request that
+    /// does not trust exactly it fails, as a TLS handshake would.
+    pub certificate: Option<String>,
+}
+
 /// Scripted OpenAI-compatible endpoint.
 pub struct FakeInference {
+    /// When set, `list_models` answers by port and token instead of by the
+    /// scripted queue.
+    pub appliance: Mutex<Option<ApplianceSim>>,
     /// Responses for successive `list_models` calls; the last one repeats.
     pub models: Mutex<VecDeque<Result<Vec<String>, InferenceError>>>,
     /// Responses for successive `chat_stream` calls; the last one repeats.
@@ -126,6 +164,7 @@ pub struct FakeInference {
 impl FakeInference {
     pub fn healthy(model: &str) -> Self {
         Self {
+            appliance: Mutex::new(None),
             models: Mutex::new(VecDeque::from([Ok(vec![model.to_owned()])])),
             chats: Mutex::new(VecDeque::from([Ok(vec![
                 "rea".to_owned(),
@@ -135,6 +174,9 @@ impl FakeInference {
             tokens_seen: Mutex::new(Vec::new()),
             models_calls: AtomicU64::new(0),
         }
+    }
+    pub fn set_appliance(&self, sim: Option<ApplianceSim>) {
+        *lock(&self.appliance) = sim;
     }
     pub fn set_models(&self, responses: Vec<Result<Vec<String>, InferenceError>>) {
         *lock(&self.models) = responses.into();
@@ -160,6 +202,41 @@ impl InferenceClient for FakeInference {
     ) -> Result<Vec<String>, InferenceError> {
         self.models_calls.fetch_add(1, Ordering::SeqCst);
         lock(&self.tokens_seen).push(endpoint.token.is_some());
+        if let Some(sim) = lock(&self.appliance).clone() {
+            let port = endpoint
+                .base_url
+                .rsplit(':')
+                .next()
+                .and_then(|rest| rest.split('/').next())
+                .and_then(|p| p.parse::<u16>().ok());
+            return match port {
+                Some(p)
+                    if p == sim.public_port
+                        && sim.certificate.is_some()
+                        && endpoint.trusted_certificate_pem != sim.certificate =>
+                {
+                    Err(inference_error(
+                        InferenceErrorKind::Protocol,
+                        "certificate verify failed: self-signed certificate",
+                    ))
+                }
+                Some(p) if p == sim.public_port => {
+                    if endpoint.token.is_some() || sim.accept_anonymous {
+                        Ok(vec![sim.model.clone()])
+                    } else {
+                        Err(inference_error(
+                            InferenceErrorKind::Unauthorized,
+                            "401 Unauthorized",
+                        ))
+                    }
+                }
+                Some(p) if sim.open_ports.contains(&p) => Ok(vec![sim.model.clone()]),
+                _ => Err(inference_error(
+                    InferenceErrorKind::NotReady,
+                    "connection refused",
+                )),
+            };
+        }
         Self::next(&self.models)
             .unwrap_or_else(|| Err(inference_error(InferenceErrorKind::NotReady, "no script")))
     }
@@ -836,5 +913,39 @@ impl Installer for ScriptedInstaller {
     ) -> Result<Vec<EndpointDef>, InstallError> {
         self.step("discover_endpoints", ctx)?;
         Ok(Vec::new())
+    }
+}
+
+// --- estimates --------------------------------------------------------------------
+
+/// The estimates file, kept in memory. It starts from the shipped defaults.
+pub struct MemoryEstimates {
+    pub book: Mutex<scwc_application::estimates::EstimateBook>,
+    pub saves: AtomicU64,
+}
+
+impl Default for MemoryEstimates {
+    fn default() -> Self {
+        Self {
+            book: Mutex::new(
+                scwc_adapters_local::estimates::TomlEstimateStore::defaults().unwrap_or_default(),
+            ),
+            saves: AtomicU64::new(0),
+        }
+    }
+}
+
+#[async_trait]
+impl scwc_application::estimates::EstimateStore for MemoryEstimates {
+    async fn load(&self) -> Result<scwc_application::estimates::EstimateBook, String> {
+        Ok(lock(&self.book).clone())
+    }
+    async fn save(&self, book: &scwc_application::estimates::EstimateBook) -> Result<(), String> {
+        *lock(&self.book) = book.clone();
+        self.saves.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    }
+    fn location(&self) -> String {
+        "memory".to_owned()
     }
 }

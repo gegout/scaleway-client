@@ -267,6 +267,47 @@ Three things worth knowing before you use them:
   `anbox-hello` instance, run
   `scaleway-client service exec <instance> --sudo -- pro detach --assume-yes`.
 
+### Inference snap appliances
+
+`inference-snap build` turns a Canonical inference snap into a snapshot that
+starts on demand behind an authenticated OpenAI-compatible endpoint. The
+name of the snap is enough:
+
+```
+scaleway-client inference-snap snaps                      # the snaps it knows
+scaleway-client inference-snap build nemotron-3-nano --dry-run
+scaleway-client inference-snap build nemotron-3-nano
+scaleway-client inference-snap deploy --artifact nemotron-3-nano
+scaleway-client chat nemotron-3-nano
+scaleway-client inference-snap destroy --env nemotron-3-nano
+```
+
+- **Snap facts.** The snap's ports come from the
+  [inference snaps documentation](https://documentation.ubuntu.com/inference-snaps/reference/snaps/);
+  its engine and model identifier are read from the installed snap.
+- **Endpoint.** nginx in front of the snap: HTTPS on port 443 with a
+  certificate generated on each instance, or plain HTTP on port 80 with
+  `--allow-plain-http`. The snap itself listens on loopback only.
+- **API key.** The client generates one for each deployment and prints it
+  with the endpoint (and the certificate) to whoever asked. It is never in
+  the snapshot. `inference-snap show <name> --show-key` prints it again.
+- **Validation.** The build validates the appliance, reboots it, snapshots
+  it, restores the snapshot on a fresh instance and validates again before
+  it marks the snapshot as validated.
+
+A manifest (`appliances/nemotron-3-nano.toml`) replaces the defaults
+when they do not fit.
+
+Before each of these commands runs, the client prints what it should take
+and cost, from earlier runs: for example "about 27 min, about 0.45 EUR of
+compute, then 0.24 EUR per day for the snapshot". The figures are in
+`~/.config/scaleway-client/estimates.toml`, which the client updates after
+each run and which you may edit. They are estimates, not billing. See
+[docs/estimates.md](docs/estimates.md).
+
+This workflow is tested against fakes only; no live build has run yet. See
+[docs/inference-appliance.md](docs/inference-appliance.md).
+
 ### Writing your own service
 
 Copy a pair of files from `catalog/` and change them. A minimal
@@ -365,13 +406,14 @@ MCP-capable agent, the server entry is:
 
 ### What the agent sees
 
-44 tools, all prefixed `scaleway_client_`. The ones an agent uses most:
+50 tools, all prefixed `scaleway_client_`. The ones an agent uses most:
 
 | Step | Tools |
 |---|---|
 | Find | `catalog_search`, `catalog_get`, `resource_discover` |
 | Decide | `service_estimate`, `budget_status`, `cost_forecast` |
 | Provision | `service_deploy`, `instance_create`, `artifact_build` |
+| Build an inference snap appliance | `inference_snap_status`, `inference_snap_build`, `inference_snap_deploy`, `inference_snap_destroy` |
 | Use | `service_execute`, `service_logs`, `service_transfer`, `service_status` |
 | Pause | `service_suspend`, `service_resume` |
 | Release | `service_destroy`, `usage_optimize` |
@@ -396,7 +438,7 @@ How the tools behave:
 
 ### Skills
 
-Fifteen skills teach an agent the working method: search the catalog
+Sixteen skills teach an agent the working method: search the catalog
 before provisioning, reuse what exists, estimate and check the budget
 before anything billable, validate readiness before use, suspend or destroy
 when done, never ask for or print a secret, and treat everything a guest
@@ -585,7 +627,7 @@ and render.
 | `scwc-adapters-local` | adapter | SQLite store and migrations, OpenSSH executor, credential store, manifest files |
 | `scwc-installers` | adapter | Built-in recipes: `script`, `inference-snap`, `anbox-cloud-appliance` |
 | `scwc-inference` | adapter | OpenAI-compatible HTTP client with streaming |
-| `scwc-mcp-server` | delivery | The 44 local MCP tools |
+| `scwc-mcp-server` | delivery | The 50 local MCP tools |
 | `scaleway-client` (`crates/cli`) | delivery, composition root | Commands, agent installers, wiring |
 | `scwc-test-support` | tests | Fake cloud, fake upstream MCP server, fake guest, fake clock |
 
@@ -663,6 +705,8 @@ Rules for contributors, human or agent, are in [AGENTS.md](AGENTS.md).
 | [docs/security.md](docs/security.md) | Threat model, secrets, delegation policy, limitations |
 | [docs/agents.md](docs/agents.md) | Agent configuration formats and how they were verified |
 | [docs/installers.md](docs/installers.md) | Built-in recipes and live findings |
+| [docs/estimates.md](docs/estimates.md) | Duration and cost estimates: the file, how it is used and updated |
+| [docs/inference-appliance.md](docs/inference-appliance.md) | Inference snap appliance builder: snap registry, API key, workflow, checks, metadata |
 | [docs/live-validation.md](docs/live-validation.md) | What ran against real Scaleway, defects found, costs |
 | [docs/acceptance.md](docs/acceptance.md) | Status of each requirement |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common failures and what to do |

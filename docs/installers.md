@@ -2,7 +2,7 @@
 
 Crate: `crates/installers` (`scwc-installers`). Requirements: BUILD-02, BUILD-03, BUILD-04, ART-01, ART-02, SEC-04, SEC-05, INV-5, INV-9, OD-3, OD-4.
 
-**Only the `script` recipe was run against a live guest** (12 December 2026, see `docs/progress.md`). The `inference-snap` and `anbox-cloud-appliance` recipes were not. Every test uses the mock guest. Each step below is either *verified by documentation* (the command or key is quoted from an official page) or *gated* (it returns an error with `gated: true` and runs no guest command). "Verified by documentation" does not mean "tested on a machine".
+**Two recipes were run against live guests:** `script` (12 December 2026, see `docs/progress.md`) and `inference-snap-appliance` version `1-tls-selfsigned` (13 December 2026, see `docs/live-validation.md` section 6). The `inference-snap` and `anbox-cloud-appliance` recipes were not. Every test uses the mock guest. Each step below is either *verified by documentation* (the command or key is quoted from an official page) or *gated* (it returns an error with `gated: true` and runs no guest command). "Verified by documentation" does not mean "tested on a machine".
 
 All pages were read on 2026-12-12.
 
@@ -127,6 +127,142 @@ Unknown keys and malformed values are rejected before any guest command.
 | restore_finalize: engine re-selection | **gated** `restore_finalize.engine_reselect` (skipped, logged) | `use-engine --auto` is documented for new hardware but prompts. Restore on the same hardware type. |
 | discover_endpoints | verified by documentation | The `openai` URL from `status`. It is a loopback address. Nothing is exposed by the recipe. |
 
+## 2b. Recipe `inference-snap-appliance`, versions `1`, `1-tls-selfsigned` and `1-tls`
+
+Source: `crates/installers/src/inference_appliance.rs`. Tests: `crates/installers/tests/inference_appliance.rs`. One struct, `InferenceAppliance { tls, self_signed }`, registered three times: version `1` serves plain HTTP; version `1-tls-selfsigned` serves HTTPS with a certificate generated on the guest; version `1-tls` serves HTTPS with a certificate supplied by reference. The appliance builder passes `public_port` 80 for version `1` and 443 for the two HTTPS versions. `capture_supported` is `true`. No step is gated.
+
+Version `1-tls-selfsigned` writes a fixed request configuration (`tls-request.cnf`: subject and `subjectAltName` are the address this client reaches the guest at, `basicConstraints = critical,CA:FALSE`, `extendedKeyUsage = serverAuth`) and runs `openssl req -x509 -config ... -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -sha256 -days 825`. The private key is created on the guest and never read. `facts` returns the certificate (`tls_certificate_pem`, read with `cat`) and its SHA-256 fingerprint (`openssl x509 -fingerprint -sha256`). The openssl options come from its manual; they were not run on a guest.
+
+**Versions `1-tls-selfsigned` ran live on 13 December 2026** with the snaps `smollm2` (CPU) and `qwen3-6` (L4 GPU): every step, including capture and restore (`docs/live-validation.md`, section 6). Versions `1` and `1-tls` have run against the fake guest only. The inference snap commands come from the pages of section 1.1 or from the live runs of 12 December 2026 named in the step table. The nginx, ufw, apt, dpkg, findmnt, ss and systemd commands come from their standard manuals; no page was read again for them.
+
+What it builds on the guest:
+
+```
+client -> nginx  <listen_address>:<public_port>  (Bearer key, no buffering, long timeouts)
+            -> inference snap  127.0.0.1:<backend_port>
+       second port of the snap 127.0.0.1:<management_port>  (local only)
+```
+
+### 2b.1 Parameters and secrets
+
+| Key | Values | Meaning |
+|---|---|---|
+| `snap` (required) | `^[a-z0-9][a-z0-9-]{0,39}$` | Snap name. It is also the CLI command name. |
+| `channel`, `revision` | as in 2.1 | Passed to `snap install`. |
+| `gpu` | `nvidia` (default), `none` | `nvidia`: driver >= 575 is required and the active engine must not be a CPU engine. |
+| `nvidia_userspace` | `auto` (default), `skip` | `auto`: install the matching NVIDIA userspace when snapd could not expose the GPU to the snap. |
+| `engine` | `auto` (default) or an engine name | A name must appear in `<snap> list-engines`. |
+| `model` | model id (letters, digits, `.`, `-`, `_`, `:`) | Optional. The exact id `/models` must list. |
+| `backend_port` (required) | 1 to 65535 | The snap's `http.port`, on `127.0.0.1`. |
+| `management_port` | 1 to 65535 | The snap's `webui.http.port`, only when the snap lists that key. |
+| `public_port` (required) | 1 to 65535 | The port nginx listens on. The three ports must differ. |
+| `listen_address` | IPv4, default `0.0.0.0` | Address nginx listens on. |
+| `firewall` | `ufw` (default), `none` | `none`: no firewall rule is written or checked. |
+| `ssh_port` | default 22 | Allowed before ufw is enabled. The port this client is connected to is allowed as well when it differs. |
+| `startup_timeout_secs` | 60 to 7200, default 1200 | Longest wait for the model. Polls are 10 s apart, waited on the guest with `sleep`. |
+| `request_timeout_secs` | 60 to 86400, default 3600 | nginx `proxy_read_timeout` and `proxy_send_timeout`. |
+| `min_free_disk_gb` | 1 to 9999, default 40 | Project threshold. Not a documented figure. |
+| `reselect_engine` | `false` (default), `true` | `true`: `restore_finalize` runs `use-engine --auto --assume-yes`. |
+
+Unknown keys and malformed values are rejected before any guest command, in every step.
+
+Secret references: `api_key` (both versions), `tls_certificate` and `tls_private_key` (version `1-tls`, PEM). The API key must be 16 to 256 characters of `[A-Za-z0-9._~+/=-]`; anything else fails with class `configuration` and the value is not shown. `preflight`, `configure`, `validate` and `restore_finalize` need the key. `install`, `prepare_capture`, `discover_endpoints` and `facts` do not.
+
+### 2b.2 Files on the guest
+
+| Path | Mode | Content |
+|---|---|---|
+| `/etc/scaleway-client/inference/` | 0700 root | Created with `install -d`. |
+| `/etc/scaleway-client/inference/auth.conf` | 0600 | One line `"Bearer <key>" 1;`, or a comment only when the image is sealed. |
+| `/etc/scaleway-client/inference/tls.crt`, `tls.key` | 0600 | The HTTPS versions. Uploaded for `1-tls`, generated on the guest for `1-tls-selfsigned`. |
+| `/etc/scaleway-client/inference/tls-request.cnf` | 0600 | Version `1-tls-selfsigned` only. No secret. |
+| `/etc/nginx/conf.d/scaleway-client-inference.conf` | 0644 | `map $http_authorization $scwc_auth_ok { default 0; include .../auth.conf; }` and one `server`: `listen <listen_address>:<public_port>` (`ssl`, `ssl_certificate`, `ssl_certificate_key` for `1-tls`), `if ($scwc_auth_ok = 0) { return 401; }`, `proxy_pass http://127.0.0.1:<backend_port>`, `proxy_http_version 1.1`, empty `Connection` and `Authorization` headers towards the snap, `proxy_buffering off`, `proxy_cache off`, `proxy_request_buffering off`, both timeouts, `client_max_body_size 32m`. It also sets `map_hash_bucket_size 512` so that a long key fits. |
+
+`/etc/nginx/sites-enabled/default` is removed. Files are written with the guest upload port (content never on a command line). `nginx -t` runs before every restart.
+
+### 2b.3 Steps
+
+"live 12 Dec" means: verified live 12 December 2026 (qwen3-6, gemma3, smollm2 2.0.0), outside this recipe. "manual" means the tool's standard manual.
+
+| Step | Source | Detail |
+|---|---|---|
+| preflight: OS, architecture, disk, snapd | as in 2.2 | Ubuntu 24.04 or newer; `x86_64` or `aarch64`; `df` on `/`; `snap version`. |
+| preflight: weights on the boot volume | manual (findmnt) | `findmnt -n -o SOURCE --target /var/lib/snapd` must equal the same for `/`. |
+| preflight: GPU | drivers how-to (>= 575) | `nvidia-smi --query-gpu=name,driver_version --format=csv,noheader`. The GPU name is logged. Skipped with `gpu=none`. |
+| install: NVIDIA userspace | live 12 Dec (`catalog/application-qwen36-gpu.toml`) | Only when `gpu=nvidia`, `nvidia_userspace=auto` and `test -e /usr/lib/<arch>-linux-gnu/libnvidia-glcore.so.<version of /sys/module/nvidia/version>` fails. `apt-get update -qq`; `apt-get install -y -qq libnvidia-gl-<major>-server nvidia-headless-<major>-server-open nvidia-compute-utils-<major>-server libnvidia-compute-<major>-server nvidia-utils-<major>-server`; `systemctl stop nvidia-persistenced`; `snap stop <snap>`; `modprobe -r` of `nvidia_uvm`, `nvidia_drm`, `nvidia_modeset`, `nvidia`; `modprobe nvidia`; `modprobe nvidia_uvm`; after the snap is installed `/usr/lib/snapd/snap-discard-ns <snap>` and `snap start <snap>`; then the library test again, which must pass. No reboot. `DEBIAN_FRONTEND=noninteractive` travels through `GuestCommand::env`. The live run used a shell script and x86_64; these argument vectors and the aarch64 path were not run. |
+| install: snap | snap manual | The same code as `inference-snap` (2.2). |
+| install: nginx, ufw | manual (dpkg-query, apt-get) | `dpkg-query --show --showformat=${db:Status-Status} <package>`; `apt-get install -y nginx [ufw]` only for what is missing. |
+| configure 1: discovery | models-cli reference | `<snap> --help`, `<snap> get`, `<snap> list-engines`, `<snap> show-machine`. The command names, keys and engines found are logged. See 2b.4. |
+| configure 2: engine | reference for `use-engine`; live 12 Dec for `--assume-yes` | `engine=auto`: `sudo <snap> use-engine --auto --assume-yes` once, only when `status` shows no engine, or a CPU engine with `gpu=nvidia`. A name: `sudo <snap> use-engine <name> --assume-yes` only when it differs from the active engine. Then `status` again. |
+| configure 3: ports | configure-snap and openai-api how-tos; parallel-install how-to for `webui.http.port` | `<snap> get <key>`, `sudo <snap> set <key>=<value>` for `http.port=<backend_port>`, `http.host=127.0.0.1` and, when listed, `webui.http.port=<management_port>`; `sudo snap restart <snap>` when something changed; `get` again. If `status` then shows an API path other than `/v1` the step fails: `http.base-path` is not changed. |
+| configure 4: model | live 12 Dec for `use-model --assume-yes` | Only with `model`. `curl http://127.0.0.1:<backend_port>/v1/models` is polled until a model is listed. If the wanted id is missing: `sudo <snap> use-model <model> --assume-yes`, then polled again. Without a discovered `use-model` the step fails and names the model served. |
+| configure 5: proxy | manual (nginx) | Directory, `auth.conf`, TLS files, nginx configuration, `rm -f` of the default site, `nginx -t`. |
+| configure 6: firewall | manual (ufw) | `ufw allow <ssh_port>/tcp` first, `ufw allow <public_port>/tcp`, `ufw --force enable`. The backend and management ports are never allowed. |
+| configure 7: services | snap manual, manual (systemctl) | `snap start --enable <snap>`, `systemctl enable nginx`, `systemctl restart nginx`. |
+| validate | see 2b.5 | Twelve checks. |
+| prepare_capture | manual; cloud-init reference | Placeholder `auth.conf`; `rm -f tls.crt tls.key`; `cat auth.conf` must show no `Bearer` (else class `health`, nothing else runs); `snap stop <snap>` (not `--disable`); `systemctl stop nginx` (stays enabled); `cloud-init clean --logs --machine-id`; `sync`. The log says the snapshot holds no API key. |
+| restore_finalize | as configure 5 to 7 | Key and TLS files again, `nginx -t`, services, ufw rules. With `reselect_engine=true`: `use-engine --auto --assume-yes`, under the rule of 2b.4. |
+| discover_endpoints | none | No guest command. One endpoint `openai`: `http` (`https` for `1-tls`), `public_port`, base path `/v1`. |
+| facts | manual; fixed probe | See 2b.6. |
+
+Every step can be run again. `configure` and `restore_finalize` always rewrite the proxy files and restart nginx, so they always report a change.
+
+### 2b.4 What is discovered at run time
+
+The models-cli reference does not document `use-model` or `--assume-yes` for `use-engine`. Their presence is read from the snap itself:
+
+- a command is used only when `<snap> --help` lists it (first word of an indented line);
+- `use-engine` and `use-model` run only when `<snap> <command> --help` shows `--assume-yes`;
+- `webui.http.port` is set only when `<snap> get` lists that key; otherwise the log says the snap exposes no second port key;
+- a named engine must be in the output of `<snap> list-engines`.
+
+When a needed command or flag is absent the step fails with class `contract` and names what is missing. Nothing is guessed, and no command that could prompt is run. The layout of these help texts and tables is not documented: the parser reads first words only, and a snap that prints another layout gets this explicit failure.
+
+### 2b.5 Health checks
+
+Always these twelve, in this order. A check that cannot run is present and failed.
+
+| Check | Passes when |
+|---|---|
+| `gpu` | `gpu=nvidia`: `nvidia-smi` reports a GPU and the active engine is not a CPU engine. `gpu=none`: always, detail "not required". |
+| `engine` | `status` reports an engine. |
+| `model_local` | `snap changes` shows no `Doing`, `Do` or `Undoing` row and `status` reports a model. |
+| `weights_on_boot_volume` | The `findmnt` comparison of preflight, and `ls -1 /var/lib/snapd/snaps` lists a `<snap>_*` or `<snap>+*` file. |
+| `service` | `services.server` is `active` and `systemctl is-active nginx` says `active`. |
+| `ports_local_only` | From `ss -Hltn`: the backend port listens, and only on `127.0.0.0/8` or `[::1]`; the management port, if it listens, likewise; the public port listens. |
+| `firewall` | `ufw status` is active, allows the public port, and allows neither local port. `firewall=none`: always, detail "not managed". |
+| `unauthorized_rejected` | `curl --output /dev/null --write-out %{http_code} <url>/models` answers 401 without a key and 401 with a wrong key. |
+| `models` | With the key, `/models` lists a model (the exact `model` when given), polled within `startup_timeout_secs`. |
+| `inference` | With the key, a chat completion returns at least one choice. |
+| `streaming` | With the key, `"stream": true` and `curl --no-buffer`: at least two `data:` lines and `data: [DONE]`. |
+| `autostart_enabled` | `systemctl is-enabled nginx` says `enabled` and `snap services <snap>` shows the server `enabled`. |
+
+Requests go to the guest's own address (`127.0.0.1`, or `listen_address` when it is not `0.0.0.0`). For `1-tls` they use `--insecure`, because the certificate names the public host; this is done towards the guest's own address only. A CPU engine is recognised by a `cpu` part in its name: engine names are not listed in the documentation.
+
+### 2b.6 Facts
+
+`facts` returns: `os`, `os_version`, `kernel`, `architecture`, `gpu_name`, `nvidia_driver` (both absent with `gpu=none`), `snap`, `snap_version`, `snap_revision`, `snap_channel`, `engine`, `model`, `weights_fingerprint`, `model_checksum`, `boot_id`.
+
+`weights_fingerprint` is the SHA-256 of the sorted "name size" listing of the `<snap>_*` and `<snap>+*` regular files in `/var/lib/snapd/snaps`. `model_checksum` is the SHA-256 of the largest of them; it is absent when the file cannot be read. Both come from one fixed `python3` program sent on standard input (`WEIGHTS_PROBE`), run with sudo; its only argument is the snap name. The file names of model components are not documented, which is why every file of the snap is counted. Values are guest data: at most 128 characters, and any character outside letters, digits and ` ._-:/+` becomes `_`.
+
+### 2b.7 Security model
+
+- The snap listens on `127.0.0.1` only. The only public listener is nginx, and it answers 401 unless the `Authorization` header is exactly `Bearer <key>`. The header is not forwarded to the snap.
+- The key is in no argument vector, log, note, error message or check detail. It reaches the guest as an uploaded file of mode 0600 in a root-only directory. For the health checks, `curl` reads the header from `--config -` on standard input.
+- **The key is not in the snapshot.** `prepare_capture` replaces `auth.conf` with a placeholder and deletes the TLS files before anything else, and reads the file back. A restored instance answers 401 to every request (the HTTPS versions: nginx does not start, because the certificate was removed too) until `restore_finalize` injects the key of that deployment. Two deployments of one snapshot can have different keys.
+- Version `1` sends the key in clear text over the network. Use it on a private network or behind a TLS terminator; otherwise use an HTTPS version.
+- The key is generated by the client, never chosen by the operator: one per build runtime, a new one per deployment.
+- The firewall allows SSH and the public port only. SSH is allowed before the firewall is enabled.
+
+### 2b.8 Not verified
+
+- Any step on a live guest, including the argument-vector form of the NVIDIA userspace fix and its aarch64 library path.
+- The layout of `<snap> --help`, `<snap> get` and `<snap> list-engines` (see 2b.4), and the columns of `snap changes`, `snap services`, `ss` and `ufw status` as the parsers read them.
+- That `use-engine` and `use-model` restart the server by themselves.
+- That every engine without GPU acceleration has `cpu` in its name.
+- snapd's own device identity is not changed by `prepare_capture`, as for `inference-snap`.
+- The openssl invocation of `1-tls-selfsigned`, and that the client's TLS library accepts the generated end-entity certificate as its own trust anchor for an IP address.
+
 ## 3. Recipe `anbox-cloud-appliance`, version `1`
 
 `capture_supported` is `false`. Scaleway is not named as a supported or certified platform. The recipe does not assume it is. The appliance takes over the whole guest: use a dedicated guest.
@@ -241,7 +377,7 @@ How to complete a gated step:
 
 1. **Read the gate.** The error names the step and the reason. `descriptor().gated_steps` lists all of them.
 2. **Inference snap, engine or model.** Leave `engine` and `model` unset. The snap selects the engine at install. If you need another one, supply a reviewed recipe that runs the documented command with a tested non-interactive form, and record the snap revision it was tested with.
-3. **Inference snap, remote access.** Keep the API on `127.0.0.1`. Put your own reviewed, authenticated TLS proxy in front of it by a supplied recipe. Do not set `http_host` to a public address.
+3. **Inference snap, remote access.** Use the `inference-snap-appliance` recipe (section 2b): it keeps the API on `127.0.0.1` and puts an authenticated proxy in front of it. Do not set `http_host` to a public address.
 4. **Inference snap, GPU driver.** Use a base image that already has NVIDIA driver 575 or newer, or set `gpu=none` for a CPU-only build.
 5. **Anbox, node preparation.** On a test guest, run `anbox-cloud-appliance prepare-node-script`, review the output, and store the reviewed script as a supplied recipe for that appliance version. Apply it (or bake it into the base image), reboot if it asks to, then set `node_prepared=yes`.
 6. **Anbox, capture and restore.** Do not capture an initialized appliance. Run the install recipe on each new guest. To lift the gate, get a written statement from Canonical that covers cloning on your platform, the Ubuntu Pro entitlement of clones, and identity handling, then add a new recipe version.

@@ -7,11 +7,68 @@ use scwc_application::app::App;
 use scwc_application::config::{BaseDto, CandidateDto, EnvironmentManifest, InstallerDto, SshDto};
 use scwc_application::error::{AppError, AppResult};
 use scwc_application::guest::{JobRequest, RunRequest};
+use scwc_application::inference_build::{InferenceManifest, SnapRequest};
 use scwc_domain::EntityKind;
 use scwc_domain::catalog::is_secret_reference;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+/// The SSH private key used when a request names none: the key this
+/// client's setup creates, then the usual default key.
+const DEFAULT_SSH_KEYS: [&str; 2] = [".ssh/scaleway-client_ed25519", ".ssh/id_ed25519"];
+
+fn default_ssh_key() -> AppResult<String> {
+    let home = std::env::var_os("HOME")
+        .filter(|h| !h.is_empty())
+        .map(PathBuf::from)
+        .ok_or_else(|| AppError::usage("HOME is not set; name the SSH private key"))?;
+    DEFAULT_SSH_KEYS
+        .iter()
+        .map(|relative| home.join(relative))
+        .find(|path| path.is_file())
+        .map(|path| path.to_string_lossy().into_owned())
+        .ok_or_else(|| {
+            AppError::usage(format!(
+                "no SSH private key was named and none of ~/{} exists; name the key that is \
+                 registered in the Scaleway project",
+                DEFAULT_SSH_KEYS.join(", ~/")
+            ))
+        })
+}
+
+/// An inference snap appliance described by its snap name, for the CLI
+/// and for the MCP tools.
+#[derive(Debug, Clone, Default)]
+pub struct SnapSpec {
+    pub snap: String,
+    pub name: Option<String>,
+    pub zone: Option<String>,
+    pub ssh_key: Option<PathBuf>,
+    pub instance_types: Vec<String>,
+    pub channel: Option<String>,
+    pub cpu: bool,
+    pub allow_plain_http: bool,
+}
+
+/// The manifest for a snap name. Everything snap specific comes from the
+/// documented registry and, at build time, from the snap itself.
+pub fn snap_manifest(app: &App, spec: &SnapSpec) -> AppResult<InferenceManifest> {
+    let ssh_key = match &spec.ssh_key {
+        Some(key) => absolute(key)?,
+        None => default_ssh_key()?,
+    };
+    app.inference_manifest_for_snap(&SnapRequest {
+        snap: spec.snap.clone(),
+        name: spec.name.clone(),
+        zone: spec.zone.clone(),
+        ssh_key,
+        instance_types: spec.instance_types.clone(),
+        channel: spec.channel.clone(),
+        cpu: spec.cpu,
+        allow_plain_http: spec.allow_plain_http,
+    })
+}
 
 /// The agent a call is attributed to: the facade's actor. The plain CLI
 /// actor is "no agent".

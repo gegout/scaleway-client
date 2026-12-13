@@ -10,6 +10,7 @@ use crate::background::Background;
 use crate::shared::{self, GuestSpec, InstanceSpec};
 use rust_decimal::Decimal;
 use scwc_application::app::App;
+use scwc_application::app_inference::InferenceBuildOptions;
 use scwc_application::app_services::ManifestSource;
 use scwc_application::catalog::ManifestFormat;
 use scwc_application::config::EnvironmentManifest;
@@ -17,6 +18,7 @@ use scwc_application::delegate::ManageRequest;
 use scwc_application::error::{AppError, AppResult};
 use scwc_application::factory::CaptureOptions;
 use scwc_application::guest::MAX_LOG_CHUNK_BYTES;
+use scwc_application::inference_build::InferenceManifest;
 use scwc_application::redact::sanitize;
 use scwc_application::service::{
     ArtifactBuildOptions, ArtifactCaptureOptions, DeployServiceOptions, DestroyOptions,
@@ -727,6 +729,259 @@ pub const TOOLS: &[ToolDef] = &[
         ],
     },
     ToolDef {
+        name: "inference_snap_status",
+        effect: Effect::ReadOnly,
+        summary: "Inference appliances (a Canonical inference snap behind an authenticated proxy, captured as a snapshot). Without arguments: every appliance with its state (defined, built, captured, validated, failed). With appliance: the full record: snapshot ID, name, size, zone, OS, kernel, NVIDIA driver, snap revision, engine, model, checksum, validated and potential hardware, endpoints, validation evidence. With appliance and show_api_key=true: the endpoint, the generated API key and the certificate of each running runtime of that appliance, for whoever asked for it. With snap or manifest_toml: validate and return the build plan; nothing is created. With known_snaps=true: the inference snaps this build knows by name, with their documented ports.",
+        params: &[
+            (
+                "appliance",
+                "string",
+                false,
+                "Appliance name, snapshot name or snapshot ID.",
+            ),
+            (
+                "show_api_key",
+                "boolean",
+                false,
+                "With appliance: return how to reach its running runtimes, including the generated API key.",
+            ),
+            (
+                "estimate",
+                "string",
+                false,
+                "With appliance: return the ESTIMATED duration and cost of one operation on it (build, deploy, validate, capture or destroy), from earlier runs. Call it before a billable call. A plan (snap or manifest_toml) already contains the estimate of its build.",
+            ),
+            (
+                "hardware",
+                "string",
+                false,
+                "With estimate: the instance type to estimate for. The appliance's validated type when absent.",
+            ),
+            (
+                "snap",
+                "string",
+                false,
+                "Name of an inference snap, for example nemotron-3-nano. Returns the plan of a build by name.",
+            ),
+            (
+                "manifest_toml",
+                "string",
+                false,
+                "An inference appliance manifest (TOML) to validate. Returns the plan only.",
+            ),
+            (
+                "known_snaps",
+                "boolean",
+                false,
+                "List the documented inference snaps and their ports.",
+            ),
+            (
+                "name",
+                "string",
+                false,
+                "With snap: appliance name of the plan. The snap name when absent.",
+            ),
+            (
+                "zone",
+                "string",
+                false,
+                "With snap: zone of the plan. The zone of the profile when absent.",
+            ),
+            (
+                "instance_types",
+                "string_array",
+                false,
+                "With snap: ordered instance types of the plan.",
+            ),
+            (
+                "channel",
+                "string",
+                false,
+                "With snap: snap channel, for example beta. The store default when absent.",
+            ),
+            (
+                "cpu",
+                "boolean",
+                false,
+                "With snap: plan a CPU-only appliance.",
+            ),
+            (
+                "allow_plain_http",
+                "boolean",
+                false,
+                "With snap: plan plain HTTP on port 80 instead of HTTPS on port 443.",
+            ),
+            (
+                "ssh_key",
+                "string",
+                false,
+                "With snap: path of the SSH private key. A default key when absent.",
+            ),
+        ],
+    },
+    ToolDef {
+        name: "inference_snap_build",
+        effect: Effect::Billable,
+        summary: "BILLABLE. Build an inference snap appliance from the name of an inference snap (snap) or from a manifest (manifest_toml): provision a GPU instance with the ordered hardware fallback (one zone, failed attempts cleaned up first), install and configure the inference snap, the authenticated proxy and the firewall, validate (GPU, model, /v1/models, chat, SSE streaming, 401 without token, automatic startup after a reboot), capture the boot volume, restore it on a fresh instance and validate again, then register the snapshot as validated and destroy the temporary instances. Takes 20 to 60 minutes: use wait=false. The public endpoint is HTTPS on port 443, or plain HTTP on port 80 with allow_plain_http. The API key is generated by this client and is never in the snapshot; when a runtime stays up (no_capture) it is returned in access, or later by inference_snap_status with show_api_key.",
+        params: &[
+            (
+                "snap",
+                "string",
+                true,
+                "Name of the inference snap, for example nemotron-3-nano. This is all a build needs: its ports come from the inference snaps documentation; engine and model are read from the installed snap.",
+            ),
+            (
+                "manifest_toml",
+                "string",
+                false,
+                "An inference appliance manifest (TOML) for the same snap, when the defaults do not fit. It then replaces name, zone, instance_types, cpu, allow_plain_http and ssh_key. Secrets are references, never values.",
+            ),
+            (
+                "name",
+                "string",
+                false,
+                "With snap: appliance name. The snap name when absent.",
+            ),
+            (
+                "zone",
+                "string",
+                false,
+                "With snap: zone. The zone of the profile when absent.",
+            ),
+            (
+                "instance_types",
+                "string_array",
+                false,
+                "With snap: ordered instance types. A default GPU list when absent.",
+            ),
+            (
+                "channel",
+                "string",
+                false,
+                "With snap: snap channel, for example beta. The store default when absent.",
+            ),
+            (
+                "cpu",
+                "boolean",
+                false,
+                "With snap: a CPU-only appliance on a plain Ubuntu image.",
+            ),
+            (
+                "allow_plain_http",
+                "boolean",
+                false,
+                "With snap: plain HTTP on port 80 instead of HTTPS on port 443. The API key then travels unencrypted.",
+            ),
+            (
+                "ssh_key",
+                "string",
+                false,
+                "With snap: path of the SSH private key registered in the Scaleway project. A default key when absent.",
+            ),
+            (
+                "no_capture",
+                "boolean",
+                false,
+                "Stop after the build validation and keep the runtime running (it keeps billing).",
+            ),
+            (
+                "skip_restore_validation",
+                "boolean",
+                false,
+                "Capture without proving the snapshot by a restore. The appliance stays captured, not validated.",
+            ),
+            WAIT,
+            REQUEST_ID,
+        ],
+    },
+    ToolDef {
+        name: "inference_snap_validate",
+        effect: Effect::GuestWrite,
+        summary: "Guest write. Validate the running runtime of an inference appliance (its build runtime or a runtime deployed from its snapshot): guest checks, checks through the public endpoint and, with reboot=true, a reboot followed by the same checks to prove automatic startup. A failed check is reported in the result (passed=false), not as an error.",
+        params: &[
+            ("appliance", "string", true, "Appliance name."),
+            (
+                "deployment",
+                "string",
+                false,
+                "Deployment ID, when the appliance has more than one running runtime.",
+            ),
+            (
+                "reboot",
+                "boolean",
+                false,
+                "Reboot the guest and repeat the checks. Interrupts the service for a few minutes.",
+            ),
+            WAIT,
+            REQUEST_ID,
+        ],
+    },
+    ToolDef {
+        name: "inference_snap_capture",
+        effect: Effect::Billable,
+        summary: "BILLABLE. Capture the validated build runtime of an appliance (from inference_snap_build with no_capture=true): seal the image, stop the instance, snapshot the boot volume, restore it on a fresh instance, validate again, register the snapshot and destroy the temporary instances.",
+        params: &[
+            ("appliance", "string", true, "Appliance name."),
+            (
+                "skip_restore_validation",
+                "boolean",
+                false,
+                "Capture without proving the snapshot by a restore. The appliance stays captured, not validated.",
+            ),
+            WAIT,
+            REQUEST_ID,
+        ],
+    },
+    ToolDef {
+        name: "inference_snap_deploy",
+        effect: Effect::Billable,
+        summary: "BILLABLE. Start an instance from a validated appliance snapshot (ordered hardware fallback, same zone), generate a new API key for it, inject it, check that inference answers and return access: the endpoint, the API key and, for HTTPS, the certificate generated on the instance. Give access to whoever asked for the appliance and do not store the key elsewhere. Refused for a snapshot that was never validated by a restore unless allow_unvalidated is true. The instance bills until inference_snap_destroy.",
+        params: &[
+            (
+                "artifact",
+                "string",
+                true,
+                "Appliance name, snapshot name or snapshot ID.",
+            ),
+            (
+                "allow_unvalidated",
+                "boolean",
+                false,
+                "Deploy a snapshot whose restore was never validated.",
+            ),
+            (
+                "instance",
+                "string",
+                false,
+                "Label of one more, independent instance (1 to 16 lowercase letters and digits), for several instances of one snapshot. Each has its own address and API key.",
+            ),
+            (
+                "instance_types",
+                "string_array",
+                false,
+                "With instance: ordered instance types for this instance, replacing the appliance's own hardware list.",
+            ),
+            WAIT,
+            REQUEST_ID,
+        ],
+    },
+    ToolDef {
+        name: "inference_snap_destroy",
+        effect: Effect::Destructive,
+        summary: "DESTRUCTIVE. Destroy every runtime of an appliance: build runtimes and every instance deployed from its snapshot, with verified cleanup. The snapshot is kept unless delete_snapshot is true. Anything that could not be verified absent is listed.",
+        params: &[
+            ("appliance", "string", true, "Appliance name."),
+            (
+                "delete_snapshot",
+                "boolean",
+                false,
+                "Also delete the snapshot, PERMANENTLY, and remove the appliance from the catalog, so that nothing of it bills any more. Only on the owner's explicit request.",
+            ),
+            WAIT,
+            REQUEST_ID,
+        ],
+    },
+    ToolDef {
         name: "budget_status",
         effect: Effect::ReadOnly,
         summary: "Budgets against usage, per scope and window, with three separate figures (provider-reported, ESTIMATED, projected), the notifications of the supervisor, and whether the supervisor is running. A budget is a control loop, not a guarantee: billing is delayed, storage and IPs bill while compute is stopped, and enforcement works only while the supervisor runs.",
@@ -1136,6 +1391,8 @@ async fn dispatch(ctx: &Context, app: &App, tool: &ToolDef, args: &Value) -> App
     let name = tool.name;
     if name.starts_with("service_") {
         Box::pin(service_tools(app, name, args)).await
+    } else if name.starts_with("inference_") {
+        Box::pin(inference_tools(app, name, args)).await
     } else if name.starts_with("catalog_") || name.starts_with("artifact_") {
         Box::pin(catalog_tools(app, name, args)).await
     } else if matches!(
@@ -1151,6 +1408,147 @@ async fn dispatch(ctx: &Context, app: &App, tool: &ToolDef, args: &Value) -> App
         Box::pin(control_tools(ctx, app, name, args)).await
     } else {
         Box::pin(environment_tools(app, name, args)).await
+    }
+}
+
+/// The manifest of a call: `manifest_toml`, or one made from `snap`.
+fn inference_manifest(app: &App, args: &Value) -> AppResult<InferenceManifest> {
+    match (s(args, "snap"), s(args, "manifest_toml")) {
+        (snap, Some(text)) => {
+            let manifest: InferenceManifest = toml::from_str(text)
+                .map_err(|e| AppError::usage(format!("manifest: {}", e.message())))?;
+            match snap {
+                Some(snap) if snap != manifest.inference.snap => Err(AppError::usage(format!(
+                    "snap is {snap:?} but the manifest is for snap {:?}",
+                    manifest.inference.snap
+                ))),
+                _ => Ok(manifest),
+            }
+        }
+        (Some(snap), None) => shared::snap_manifest(
+            app,
+            &shared::SnapSpec {
+                snap: snap.to_owned(),
+                name: s(args, "name").map(str::to_owned),
+                zone: s(args, "zone").map(str::to_owned),
+                ssh_key: s(args, "ssh_key").map(std::path::PathBuf::from),
+                instance_types: args
+                    .get("instance_types")
+                    .and_then(Value::as_array)
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_owned)
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                channel: s(args, "channel").map(str::to_owned),
+                cpu: b(args, "cpu"),
+                allow_plain_http: b(args, "allow_plain_http"),
+            },
+        ),
+        (None, None) => Err(AppError::usage(
+            "give snap (the name of an inference snap) or manifest_toml",
+        )),
+    }
+}
+
+/// The inference appliance builder.
+async fn inference_tools(app: &App, name: &str, args: &Value) -> AppResult<Value> {
+    match name {
+        "inference_snap_status" => {
+            let plan = s(args, "snap").is_some() || s(args, "manifest_toml").is_some();
+            match (s(args, "appliance"), plan, b(args, "known_snaps")) {
+                (Some(reference), false, false) if b(args, "show_api_key") => {
+                    out(app.inference_access(reference).await?)
+                }
+                (Some(reference), false, false) if s(args, "estimate").is_some() => out(app
+                    .inference_estimate(
+                        s(args, "estimate").unwrap_or_default(),
+                        reference,
+                        s(args, "hardware"),
+                    )
+                    .await?),
+                (Some(reference), false, false) => out(app.inference_show(reference).await?),
+                (None, true, false) => {
+                    out(app.inference_plan(&inference_manifest(app, args)?).await?)
+                }
+                (None, false, true) => Ok(Value::Array(
+                    scwc_application::inference_snaps::SNAPS
+                        .iter()
+                        .map(|s| {
+                            serde_json::json!({
+                                "snap": s.name,
+                                "title": s.title,
+                                "api_port": s.api_port,
+                                "reserved_port": s.reserved_port,
+                                "appliance_supported": s.chat,
+                            })
+                        })
+                        .collect(),
+                )),
+                (None, false, false) => out(app.inference_list().await?),
+                _ => Err(AppError::usage(
+                    "give at most one of appliance, a plan (snap or manifest_toml) and known_snaps",
+                )),
+            }
+        }
+        "inference_snap_build" => out(app
+            .inference_build(
+                &inference_manifest(app, args)?,
+                InferenceBuildOptions {
+                    no_capture: b(args, "no_capture"),
+                    skip_restore_validation: b(args, "skip_restore_validation"),
+                },
+                req(args, "client_request_id")?,
+            )
+            .await?),
+        "inference_snap_validate" => out(app
+            .inference_validate(
+                req(args, "appliance")?,
+                s(args, "deployment"),
+                b(args, "reboot"),
+                req(args, "client_request_id")?,
+            )
+            .await?),
+        "inference_snap_capture" => out(app
+            .inference_capture(
+                req(args, "appliance")?,
+                b(args, "skip_restore_validation"),
+                req(args, "client_request_id")?,
+            )
+            .await?),
+        "inference_snap_deploy" => out(app
+            .inference_deploy_instance(
+                req(args, "artifact")?,
+                s(args, "instance"),
+                &args
+                    .get("instance_types")
+                    .and_then(Value::as_array)
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_owned)
+                            .collect::<Vec<String>>()
+                    })
+                    .unwrap_or_default(),
+                b(args, "allow_unvalidated"),
+                req(args, "client_request_id")?,
+            )
+            .await?),
+        "inference_snap_destroy" => {
+            let (appliance, request) = (req(args, "appliance")?, req(args, "client_request_id")?);
+            let destroyed = app.inference_destroy(appliance, request).await?;
+            if b(args, "delete_snapshot") {
+                let removed = app
+                    .inference_remove(appliance, true, &format!("{request}.remove"))
+                    .await?;
+                Ok(serde_json::json!({"destroyed": out(destroyed)?, "removed": out(removed)?}))
+            } else {
+                out(destroyed)
+            }
+        }
+        other => Err(no_handler(other)),
     }
 }
 
@@ -1203,6 +1601,7 @@ async fn environment_tools(app: &App, name: &str, args: &Value) -> AppResult<Val
                     application: s(args, "application").map(str::to_owned),
                     application_version: s(args, "application_version").map(str::to_owned),
                     unprotected: false,
+                    snapshot_name: None,
                 },
                 req(args, "client_request_id")?,
             )

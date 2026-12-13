@@ -112,6 +112,22 @@ struct Preflight {
     token: Option<SecretString>,
 }
 
+/// One name per CPU architecture. Guests, images and the provider's
+/// product list spell them differently (`x86_64`, `amd64`, `x64`;
+/// `aarch64`, `arm64`); seen live on 13 December 2026, where an L40S was
+/// listed as `x64` and refused for an `x86_64` snapshot.
+fn canonical_architecture(name: &str) -> String {
+    match name.trim().to_ascii_lowercase().as_str() {
+        "x86_64" | "amd64" | "x64" | "x86-64" => "x86_64".to_owned(),
+        "aarch64" | "arm64" => "arm64".to_owned(),
+        other => other.to_owned(),
+    }
+}
+
+fn same_architecture(a: &str, b: &str) -> bool {
+    canonical_architecture(a) == canonical_architecture(b)
+}
+
 impl Lifecycle {
     async fn cancellable_sleep(
         &self,
@@ -292,9 +308,9 @@ impl Lifecycle {
                     Compatibility::Proven
                 }
                 (Some(a), Some(i)) => match (&a.architecture, &i.architecture) {
-                    (Some(x), Some(y)) if x != y => Compatibility::Incompatible(format!(
-                        "artifact architecture {x} differs from product architecture {y}"
-                    )),
+                    (Some(x), Some(y)) if !same_architecture(x, y) => Compatibility::Incompatible(
+                        format!("artifact architecture {x} differs from product architecture {y}"),
+                    ),
                     _ => Compatibility::Unknown,
                 },
                 _ => Compatibility::Unknown,
@@ -1133,6 +1149,7 @@ impl Lifecycle {
                 let endpoint = InferenceEndpoint {
                     base_url: url.clone(),
                     token: token.cloned(),
+                    trusted_certificate_pem: None,
                 };
                 Some(
                     self.wait_inference_ready(
@@ -1408,3 +1425,17 @@ pub fn cleanup_error(report: &CleanupReport) -> AppError {
 }
 
 use std::future::Future;
+
+#[cfg(test)]
+mod architecture_tests {
+    use super::same_architecture;
+
+    #[test]
+    fn spellings_of_one_architecture_are_the_same() {
+        assert!(same_architecture("x86_64", "x64"));
+        assert!(same_architecture("amd64", "X86_64"));
+        assert!(same_architecture("aarch64", "arm64"));
+        assert!(!same_architecture("x86_64", "arm64"));
+        assert!(!same_architecture("x64", "aarch64"));
+    }
+}

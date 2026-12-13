@@ -1,0 +1,172 @@
+# scaleway-client: duration and cost estimates.
+#
+# The client reads this file before a run, to say how long the run should
+# take and what it should cost, and rewrites it after a run with what it
+# measured. Everything here is an ESTIMATE from earlier runs on this
+# machine. It is never provider-reported billing.
+#
+# You may edit it. Location: ~/.config/scaleway-client/estimates.toml
+# (created from these defaults on the first update). Comments are not kept
+# when the client rewrites the file.
+#
+# duration_seconds: wall-clock time of the operation.
+# compute_seconds:  instance-seconds billed during it. A full build runs two
+#                   instances for part of the time, so it exceeds the duration.
+#                   0 means "no compute cost is attributed".
+# samples:          runs behind the figure. 0 = a starting value, not measured.
+# Cost of a run = compute_seconds / 3600 x eur_per_hour of the hardware.
+
+schema = 1
+
+# Hourly prices, EUR excluding tax, fr-par-2, read on 13 December 2026.
+[rates."POP2-2C-8G"]
+eur_per_hour = 0.0735
+updated = "2026-12-13"
+[rates."POP2-4C-16G"]
+eur_per_hour = 0.147
+updated = "2026-12-13"
+[rates."L4-1-24G"]
+eur_per_hour = 0.7875
+updated = "2026-12-13"
+[rates."L40S-1-48G"]
+eur_per_hour = 1.46
+updated = "2026-12-13"
+[rates."H100-1-80G"]
+eur_per_hour = 2.86
+updated = "2026-12-13"
+
+[storage]
+# From the provider-reported snapshot line of December 2026.
+snapshot_eur_per_gb_hour = 0.0000492
+updated = "2026-12-13"
+
+# --- inference snap appliances, measured live on 13 December 2026 ----------
+
+[[operation]]
+operation = "inference-snap.build"
+subject = "qwen3-6"
+hardware = "L4-1-24G"
+duration_seconds = 1645
+compute_seconds = 2050
+samples = 1
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.build"
+subject = "smollm3"
+hardware = "L4-1-24G"
+duration_seconds = 631
+compute_seconds = 790
+samples = 1
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.build"
+subject = "smollm2"
+hardware = "POP2-2C-8G"
+duration_seconds = 840
+compute_seconds = 1100
+samples = 1
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.deploy"
+subject = "qwen3-6"
+hardware = "L4-1-24G"
+duration_seconds = 112
+compute_seconds = 112
+samples = 1
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.deploy"
+subject = "qwen3-6"
+hardware = "L40S-1-48G"
+duration_seconds = 118
+compute_seconds = 118
+samples = 2
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.deploy"
+subject = "smollm2"
+hardware = "POP2-2C-8G"
+duration_seconds = 62
+compute_seconds = 62
+samples = 4
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.deploy"
+subject = "smollm3"
+hardware = "L4-1-24G"
+duration_seconds = 63
+compute_seconds = 63
+samples = 1
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.deploy"
+subject = "smollm3"
+hardware = "L40S-1-48G"
+duration_seconds = 71
+compute_seconds = 71
+samples = 1
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.deploy"
+subject = "smollm3"
+hardware = "H100-1-80G"
+duration_seconds = 102
+compute_seconds = 102
+samples = 1
+updated = "2026-12-13"
+
+# --- starting values for anything not yet measured (samples = 0) ------------
+# "*" matches any subject; an empty hardware matches any hardware.
+
+[[operation]]
+operation = "inference-snap.build"
+subject = "*"
+hardware = ""
+duration_seconds = 1500
+compute_seconds = 1900
+samples = 0
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.deploy"
+subject = "*"
+hardware = ""
+duration_seconds = 110
+compute_seconds = 110
+samples = 0
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.validate"
+subject = "*"
+hardware = ""
+duration_seconds = 240
+compute_seconds = 240
+samples = 0
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.capture"
+subject = "*"
+hardware = ""
+duration_seconds = 600
+compute_seconds = 800
+samples = 0
+updated = "2026-12-13"
+
+[[operation]]
+operation = "inference-snap.destroy"
+subject = "*"
+hardware = ""
+duration_seconds = 40
+compute_seconds = 0
+samples = 0
+updated = "2026-12-13"

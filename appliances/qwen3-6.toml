@@ -1,0 +1,37 @@
+# Inference snap appliance manifest: Qwen 3.6 on a GPU.
+#
+# Validated live on 13 December 2026 on L4-1-24G: engine nvidia-gpu, model
+# qwen3.6-35b-a3b (21.5 GB), full build in 27 minutes. The same snapshot
+# also ran on L40S-1-48G. Measured: about 66 tokens per second on an L4,
+# about 155 on an L40S (docs/live-validation.md, sections 6 and 7).
+#
+# The same build by name:
+#   scaleway-client inference-snap build qwen3-6 --type L4-1-24G --type L40S-1-48G
+# or with this manifest:
+#   scaleway-client inference-snap build --manifest appliances/qwen3-6.toml
+
+[environment]
+name = "qwen3-6"
+version = "1.0"
+description = "Qwen 3.6 (35B) behind an authenticated OpenAI-compatible endpoint"
+
+[compute]
+zone = "fr-par-2"
+image = "ubuntu_noble_gpu_os_13_nvidia"
+# The model uses about 21.5 of the L4's 23 GB of VRAM. A project quota on
+# L4 servers falls back to the L40S.
+instance_types = ["L4-1-24G", "L40S-1-48G"]
+
+[storage]
+size_gb = 200
+snapshot_name = "qwen3-6-root-v1"
+protect_snapshot = true
+
+[inference]
+# Documented API port: 8342. Engine and model are read from the snap. It
+# is a reasoning model: answers start with reasoning tokens.
+snap = "qwen3-6"
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"

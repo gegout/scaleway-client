@@ -69,10 +69,13 @@ pub async fn compose(
         .as_deref()
         .map(local_config::expand_home)
         .transpose()?;
-    let credentials = Arc::new(LocalCredentialStore::new(
-        Arc::new(SystemKeyring),
-        protected_file,
-    ));
+    let mut credentials = LocalCredentialStore::new(Arc::new(SystemKeyring), protected_file);
+    // Keys this client generates live next to the configuration, never in
+    // the state database.
+    if let Some(dir) = local_config::default_config_path()?.parent() {
+        credentials = credentials.with_generated_dir(dir.join("generated-keys"));
+    }
+    let credentials = Arc::new(credentials);
 
     let launcher = Arc::new(ScwLauncher::new(
         credentials.clone(),
@@ -112,6 +115,9 @@ pub async fn compose(
         clock,
         progress,
         manifests: Arc::new(scwc_adapters_local::LocalManifestIo),
+        estimates: Arc::new(scwc_adapters_local::estimates::TomlEstimateStore::new(
+            local_config::default_config_path()?.with_file_name("estimates.toml"),
+        )),
     };
     let owner = store.holder().to_owned();
     let app = App::new(ports, config, owner.clone(), shutdown);

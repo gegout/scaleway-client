@@ -47,6 +47,10 @@ pub const SKILLS: &[(&str, &str)] = &[
         include_str!("../../../skills/inference-snap-deployer/SKILL.md"),
     ),
     (
+        "inference-snap-builder",
+        include_str!("../../../skills/inference-snap-builder/SKILL.md"),
+    ),
+    (
         "anbox-cloud-deployer",
         include_str!("../../../skills/anbox-cloud-deployer/SKILL.md"),
     ),

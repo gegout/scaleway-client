@@ -29,6 +29,7 @@ fn endpoint() -> InferenceEndpoint {
     InferenceEndpoint {
         base_url: "http://203.0.113.9:8330/v1".into(),
         token: None,
+        trusted_certificate_pem: None,
     }
 }
 

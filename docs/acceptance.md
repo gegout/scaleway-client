@@ -108,10 +108,10 @@ Version 2 adds: `SV` = `…/application/tests/service.rs`, `B` =
 | CLI-03 | Pass (fake child) | CLI `cli_03_*` |
 | CLI-04 | Pass | `exit_codes_are_distinct_and_nonzero`; README and `docs/lifecycle.md` |
 | MCP-01 | Pass | P `mcp_01_the_server_speaks_mcp_over_a_real_transport`, `mcp_01_untrusted_arguments_are_validated_strictly` |
-| MCP-02 | Pass | P `mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas`: the 22 tools of the spec, unchanged, plus the 22 of design v2 (44) |
+| MCP-02 | Pass | P `mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas`: the 22 tools of the spec, unchanged, plus the 22 of design v2 and the 6 `inference_*` tools (50) |
 | MCP-03 | Pass | same |
 | MCP-04 | Pass | P `mcp_04_*`; `plan_optimization` and `cancel_operation` take no request ID (neither mutates the cloud) |
-| SKILL-01 | Pass | fifteen `skills/<name>/SKILL.md` (eight from the first build, seven added by version 2); CLI `skill_02_*` counts 15 on disk and 15 embedded |
+| SKILL-01 | Pass | sixteen `skills/<name>/SKILL.md` (eight from the first build, seven added by version 2, `inference-snap-builder`); CLI `skill_02_*` counts 16 on disk and 16 embedded |
 | SKILL-02 | Pass | CLI `skill_02_every_skill_has_the_required_sections_and_no_credentials` |
 | SKILL-03 | Partial | CLI `skill_03_*`. `skills install` knows only the Claude Code directory; other agents need `--dir`. `agent install` (Version 2) covers the four agents |
 | QA-01 | Pass | workspace lints deny `unwrap`, `expect`, `panic`, `todo`; `unsafe` forbidden; release gates |
@@ -270,7 +270,7 @@ cloud, the fake upstream MCP server and mock guests (QA-03).
 |---|---|---|
 | CLI and MCP call the same facade | Implemented + tested with fakes | P `ac_6_*`, `v2_catalog_register_search_get_are_the_same_through_mcp_and_the_facade`, `v2_service_lifecycle_is_the_same_through_mcp_and_the_facade`, `v2_a_budget_refusal_is_a_structured_policy_error_on_both_paths`, `v2_resources_optimization_and_instance_create_reach_the_facade` |
 | CLI / MCP parity of the surface | Partial | CLI only: `service tunnel`, `service renew`, `catalog validate`, `catalog import`, `catalog export`, `budget audit`, `supervisor run`, `once`, `install`, `chat`, `agent`, `skills`, `state`, `config validate`. Over MCP `catalog_register` takes manifest text and cannot read files next to a manifest |
-| The named MCP tools | Implemented + tested with fakes | The 22 tools of design v2 section 9 exist with strict schemas: P `mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas` (44 in total). The mission's own list of 18 names was not available when this row was written; every tool of design section 9 is present |
+| The named MCP tools | Implemented + tested with fakes | The 22 tools of design v2 section 9 exist with strict schemas: P `mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas` (50 in total with the 6 `inference_*` tools). The mission's own list of 18 names was not available when this row was written; every tool of design section 9 is present |
 | Long-running operations | Implemented + tested with fakes | `wait = false`, `get_operation_status`, `cancel_operation`: P `v2_wait_false_returns_accepted_and_the_operation_is_pollable`. Background work lives in the server process: when the server stops, the work is cancelled and compensated, not continued |
 | Attribution of calls to an agent | Implemented + tested with fakes | `--as-agent`, `SCALEWAY_CLIENT_AGENT`, MCP client name; SUP `fin_an_agent_facade_attributes_spend_to_its_agent_scope` |
 
@@ -278,7 +278,7 @@ cloud, the fake upstream MCP server and mock guests (QA-03).
 
 | Area | Status | Evidence and limits |
 |---|---|---|
-| Skills | Implemented + tested with fakes | 15 skills; CLI `skill_02_every_skill_has_the_required_sections_and_no_credentials`, `skill_03_skills_install_only_on_request_and_never_overwrite` |
+| Skills | Implemented + tested with fakes | 16 skills; CLI `skill_02_every_skill_has_the_required_sections_and_no_credentials`, `skill_03_skills_install_only_on_request_and_never_overwrite` |
 | Claude Code | Implemented + tested with fakes | AG `claude_project_scope_writes_dot_mcp_json`, `claude_user_scope_runs_the_documented_claude_mcp_add`, `claude_user_scope_without_claude_falls_back_to_project_scope_and_says_so`. `~/.claude.json` is never written |
 | OpenAI Codex CLI | Implemented + tested with fakes | AG `codex_user_scope_writes_config_toml`, `codex_project_scope_and_codex_home` |
 | OpenCode | Implemented + tested with fakes | AG `opencode_user_scope_edits_jsonc_and_keeps_comments`, `opencode_project_scope_and_home_default_and_v1_refusal`. Format from documentation only: OpenCode was not installed on the build machine (`docs/agents.md`) |

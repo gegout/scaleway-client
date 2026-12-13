@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 const BIN: &str = env!("CARGO_BIN_EXE_scaleway-client");
-const SKILL_COUNT: usize = 15;
+const SKILL_COUNT: usize = 16;
 
 struct Sandbox {
     dir: tempfile::TempDir,

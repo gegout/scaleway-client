@@ -542,7 +542,11 @@ impl GuestExecutor for OpenSshExecutor {
             .await?;
         Ok(GuestOutput {
             exit_code: done.code,
-            stdout: sanitize_keep_lines(&done.stdout),
+            stdout: if command.machine_output {
+                machine_text(&done.stdout)
+            } else {
+                sanitize_keep_lines(&done.stdout)
+            },
             stderr: sanitize_keep_lines(&done.stderr),
         })
     }
@@ -824,6 +828,20 @@ impl Tunnel for SshTunnel {
 }
 
 /// Guest output is data (SEC-05): redact line by line, keep it bounded.
+/// Output that a caller parses: kept whole (it is already capped at
+/// `MAX_OUTPUT` bytes), without control characters.
+fn machine_text(text: &str) -> String {
+    text.chars()
+        .map(|c| {
+            if c.is_control() && !matches!(c, '\n' | '\r' | '\t') {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect()
+}
+
 fn sanitize_keep_lines(text: &str) -> String {
     text.lines()
         .take(400)
@@ -1170,5 +1188,17 @@ mod tests {
         let out = exec.run(&pinned(), &cmd).await.unwrap();
         assert_eq!(out.exit_code, 3);
         assert!(out.stdout.len() <= 64 * 1024);
+    }
+
+    #[test]
+    fn machine_output_is_kept_whole_and_display_output_is_shortened() {
+        // A JSON body on one long line, as an inference server sends it.
+        let body = format!(
+            "{{\"pad\":\"{}\",\"data\":[{{\"id\":\"m\"}}]}}",
+            "x".repeat(900)
+        );
+        assert_eq!(machine_text(&body), body);
+        assert!(sanitize_keep_lines(&body).len() < body.len());
+        assert_eq!(machine_text("a\u{1b}[31mb\n"), "a [31mb\n");
     }
 }

@@ -160,3 +160,177 @@ second POP2 run is not fully reported yet, so the final total for the
 tests will be higher than 0.93 EUR. It stays far below the 10 EUR budget.
 The STANDARD3 line is larger than its running time times the listed rate
 suggests; the reason is not known.
+
+## 6. Inference snap appliances (13 December 2026)
+
+Authorized by the owner for two snaps, one on a GPU and one CPU only. All
+runs in `fr-par-2`, HTTPS on port 443 with the generated certificate.
+
+| Appliance | Snap | Instance | Engine and model (read from the snap) | Snapshot | Result |
+|---|---|---|---|---|---|
+| `smollm2` | `smollm2` | `POP2-2C-8G`, `ubuntu_noble` | `cpu`, `smollm2-135m` | `smollm2-root-v1` (60 GB), `0d54fb53-8959-4bed-b62d-6bb3cfd99887` | validated |
+| `qwen3-6` | `qwen3-6` | `L4-1-24G`, `ubuntu_noble_gpu_os_13_nvidia`, driver 580.196.07 | `nvidia-gpu`, `qwen3.6-35b-a3b` | `qwen3-6-root-v1` (200 GB), `a23930c4-0948-45e6-9a37-df3e64f47e51` | validated |
+
+What ran, for each:
+
+- `inference-snap build <snap>`: provision, install, engine selection by
+  the snap, proxy, generated certificate, generated key, firewall; the
+  twelve guest checks; a reboot and the same checks again; the external
+  checks from this machine over HTTPS with the certificate the guest
+  reported; sealing; snapshot; a fresh instance from the snapshot with a
+  new key; the same validation again; registration; verified cleanup of
+  both instances. Qwen 3.6 did all of it in one command in 27 minutes.
+  SmolLM2 did it as `build --no-capture`, `validate --reboot`, `capture`.
+- `inference-snap deploy --artifact <name>`: 61 seconds for SmolLM2, 112
+  seconds for Qwen 3.6, validation included. The answer carried the
+  endpoint, a new API key and the certificate.
+- From this machine with plain `curl`: 401 without the key; a TLS error
+  (curl exit 60) without the returned certificate; a chat completion with
+  both ("Paris" from Qwen 3.6, 67 tokens per second on the L4).
+- `chat smollm2` through the client, using the stored key and certificate.
+- `inference-snap destroy`: verified clean; the snapshot kept; the key
+  file removed.
+- `catalog search inference --kind artifact` lists both snapshots as
+  inference snap appliances with their deploy command.
+
+Defects these runs found, all fixed and covered by a test:
+
+| Defect | Fix |
+|---|---|
+| The SSH layer shortens each output line to 600 characters for display. The model list (671 bytes of JSON on one line) was cut, so the recipe saw no model | `GuestCommand::machine_output`: output a recipe parses is returned whole. Also applied to the older `inference-snap` recipe |
+| The external streaming check counted answer text only. Qwen 3.6 is a reasoning model and spent the 64 tokens of the check on reasoning | `ChunkSink::on_reasoning`: streamed reasoning counts as streaming and never enters the answer |
+| After a reboot the port check ran before the server had loaded its 21 GB model and found nothing on the backend port | The check waits for the backend port, within the startup timeout |
+
+Each failed attempt destroyed its instance and verified it; the inventory
+was empty after every failure. Hardware fallback did not trigger: the
+first type was in stock each time.
+
+Not proven by these runs: plain HTTP on port 80; a supplied certificate;
+`arm64`; a snap outside the registry; the default hardware list (`L40S`,
+`H100`); the MCP path against the real cloud (the same facade methods ran
+through the CLI).
+
+Cost. Compute is estimated from run times, not provider-reported yet:
+about 75 minutes of `L4-1-24G` and about 75 minutes of `POP2-2C-8G`,
+roughly 1 to 1.5 EUR in total. What remains and bills: the two protected
+snapshots, 260 GB together. At the rate of this month's provider-reported
+snapshot line that is about 0.3 EUR per day (estimate). No server, volume
+or IP remains.
+
+## 7. Eight instances from two snapshots, throughput, and removal (13 December 2026)
+
+Authorized by the owner. Four instances of each appliance snapshot were
+deployed with `inference-snap deploy --artifact <name> --instance <1..4>`,
+each with its own address, API key and certificate.
+
+| Instances | Hardware | Model |
+|---|---|---|
+| `smollm2-1` to `smollm2-4` | `POP2-2C-8G` (2 vCPU) | `smollm2-135m`, engine `cpu` |
+| `qwen3-6-1`, `qwen3-6-3` | `L4-1-24G` | `qwen3.6-35b-a3b`, engine `nvidia-gpu` |
+| `qwen3-6-2`, `qwen3-6-4` | `L40S-1-48G` | the same snapshot, built on an L4 |
+
+The project's quota is two L4 servers, so the third and fourth Qwen
+instances fell back to the next type. This is the first live run of the
+hardware fallback.
+
+Prompt: "describe the History of France", one streamed request per
+instance, all eight at the same time, from this machine over HTTPS.
+Tokens are the server's `usage.completion_tokens`; the rate is measured
+from the first streamed token to the last. Qwen 3.6 is a reasoning model:
+its tokens include the reasoning.
+
+| Instance | Hardware | Tokens | First token | Total | Tokens per second |
+|---|---|---|---|---|---|
+| `qwen3-6-1` | L4 | 3081 | 0.13 s | 47.2 s | 65.4 |
+| `qwen3-6-3` | L4 | 2991 | 0.13 s | 45.2 s | 66.3 |
+| `qwen3-6-2` | L40S | 2892 | 0.12 s | 18.7 s | 155.5 |
+| `qwen3-6-4` | L40S | 3214 | 0.12 s | 20.8 s | 155.4 |
+| `smollm2-1` | 2 vCPU | 341 | 0.05 s | 3.6 s | 95.4 |
+| `smollm2-2` | 2 vCPU | 1052 | 0.05 s | 14.4 s | 73.2 |
+| `smollm2-3` | 2 vCPU | 341 | 0.05 s | 3.7 s | 93.5 |
+| `smollm2-4` | 2 vCPU | 708 | 0.04 s | 8.5 s | 83.9 |
+
+A first run with a limit of 1024 tokens gave the same rates (L4 66 to 67,
+L40S 157, SmolLM2 88 to 108); there Qwen spent the whole limit on
+reasoning and wrote no answer, and the two L4 instances needed 4.5 s for
+the first token after idling. One request per instance: these are
+single-stream figures, not a load test. SmolLM2 answers fluently and
+inaccurately, as expected from a 135M model.
+
+Defects found and fixed, each with a test:
+
+| Defect | Fix |
+|---|---|
+| One snapshot could back only one runtime | `deploy --instance <label>`: one environment, key and certificate per label |
+| A quota on one server type stopped the deployment instead of trying the next type | A quota that names a server type (`cp_servers_type_...`) is treated like no stock of that type; any other quota still stops |
+| The L40S is listed as `x64`, the snapshot as `x86_64`: judged incompatible | Architecture names are compared by meaning |
+| A protected appliance snapshot could not be deleted at all | `inference-snap destroy --env <name> --delete-snapshot` |
+
+Found and **not fixed**: several client processes that provision at the
+same moment disturb each other. Of eight parallel deployments, three
+succeeded; four were refused with "ambiguous ownership" because they saw
+servers of the other processes before those were recorded, and one lost
+its server while booting. Nothing was left behind, and the same
+deployments succeeded one after the other. Until this is fixed, run one
+provisioning command at a time.
+
+Teardown: `inference-snap destroy --env <name> --delete-snapshot` for both
+appliances destroyed the eight instances (all verified clean), deleted
+both snapshots permanently and removed the appliances and their twelve
+environments from the catalog. Afterwards `fr-par-2` holds no server,
+volume, IP or snapshot, and no generated key remains on this machine.
+
+Cost of this section, estimated from run times: about 25 minutes of two
+L4, 5 to 10 minutes of two L40S and about 20 minutes of four CPU
+instances, roughly 1.5 EUR. Nothing bills any more.
+
+## 8. SmolLM3, a snap outside the documentation, on three GPU types (13 December 2026)
+
+Authorized by the owner. `smollm3` (https://snapcraft.io/smollm3, beta
+channel only, revision 2, version 2.0.0-beta.18+3b5e2f2) is not in the
+inference snaps documentation. Built with
+`appliances/smollm3.toml` on `L4-1-24G`: the whole workflow in
+10.5 minutes. Read from the snap: engine `nvidia-gpu`, model `smollm3-3b`,
+API port 8366. Snapshot `smollm3-root-v1` (100 GB),
+`aad8d779-d31f-47fa-a85f-7c4541978103`, validated by a restore.
+
+The snapshot was then deployed three times with
+`inference-snap deploy --artifact smollm3 --instance <label> --type <type>`
+and each instance passed its validation.
+
+Prompt "describe the History of France", one streamed request per
+instance, three runs, limit 2048 tokens. Rate from the first streamed
+token to the last, tokens from the server's `usage.completion_tokens`.
+
+| Instance type | GPU | Hourly price | Tokens per second (runs 1, 2, 3) | First token |
+|---|---|---|---|---|
+| `L4-1-24G` | NVIDIA L4 | 0.78 EUR | 107.9, 108.0, 107.1 | 0.07 to 0.12 s |
+| `L40S-1-48G` | NVIDIA L40S | 1.46 EUR | 254.3, 253.0, 254.1 | 0.04 to 0.10 s |
+| `H100-1-80G` | NVIDIA H100 PCIe | 2.86 EUR | 285.3, 289.4, 287.1 | 0.05 to 0.12 s |
+
+Single-request figures, not a load test. Answers were 740 to 1980 tokens.
+
+Defect found and fixed: the first build set the snap to a port chosen in
+the manifest, and `smollm3 set http.port=...` never returned (the
+documentation says such a change asks for confirmation). The build failed
+at that step and cleaned up. For a snap the documentation does not list,
+the recipe now reads the port from the installed snap (`backend_port =
+"auto"`) and changes nothing. `inference-snap build <snap> --channel beta`
+therefore works by name for such a snap too. A port given explicitly in a
+manifest for a snap whose own port differs can still hang the same way.
+
+Observation: this snap's own port, 8366, is the one the documentation
+reserves for Clef Flash.
+
+Teardown: the three instances were destroyed and verified absent. The
+protected snapshot `smollm3-root-v1` (100 GB) was first kept at the
+owner's request, then deleted the same day at the owner's request with
+`inference-snap destroy --env smollm3 --delete-snapshot`; the provider
+confirmed it no longer exists. `fr-par-2` holds no server, volume, IP or
+snapshot. `validated_hardware` of the artifact lists `L4-1-24G` only:
+validations of later instances are kept on the appliance record and are
+not yet added to that list.
+
+Cost of this section, estimated from run times: about 30 minutes of L4,
+8 minutes of L40S and 6 minutes of H100, roughly 0.9 EUR.
+

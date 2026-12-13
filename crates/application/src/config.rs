@@ -454,6 +454,7 @@ pub fn check_secret_reference(what: &str, reference: &str) -> AppResult<()> {
     let ok = reference
         .strip_prefix("keyring:")
         .or_else(|| reference.strip_prefix("file:"))
+        .or_else(|| reference.strip_prefix(crate::ports::GENERATED_SCHEME))
         .is_some_and(|rest| !rest.is_empty());
     if ok {
         Ok(())

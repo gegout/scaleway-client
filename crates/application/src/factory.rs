@@ -55,6 +55,23 @@ pub struct CaptureOptions {
     pub application_version: Option<String>,
     /// Captured artifacts are protected unless the operator says otherwise.
     pub unprotected: bool,
+    /// Provider name of the snapshot. `None` uses the generated
+    /// `scwc-<environment>-r<revision>-<time>` name. Ownership does not
+    /// depend on the name: a captured snapshot is tracked by its ID in the
+    /// artifact catalog.
+    pub snapshot_name: Option<String>,
+}
+
+/// A provider resource name the operator may choose: 1 to 63 characters of
+/// letters, digits, dot, dash and underscore, starting with a letter or a
+/// digit.
+pub fn is_resource_name(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    (1..=63).contains(&bytes.len())
+        && bytes.first().is_some_and(u8::is_ascii_alphanumeric)
+        && bytes
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(*b, b'.' | b'-' | b'_'))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -73,7 +90,7 @@ pub struct PrunePlan {
     pub note: String,
 }
 
-fn install_error(e: InstallError) -> AppError {
+pub(crate) fn install_error(e: InstallError) -> AppError {
     if e.gated {
         // INV-9: a gated step is unsupported. It never fakes a success.
         return AppError::unsupported(format!(
@@ -138,7 +155,7 @@ impl Lifecycle {
             .map_err(|e| AppError::from_class(e.class, format!("guest command failed: {e}")))
     }
 
-    async fn install_context(
+    pub(crate) async fn install_context(
         &self,
         env: &EnvironmentRevision,
         installer: &Arc<dyn Installer>,
@@ -174,7 +191,7 @@ impl Lifecycle {
         })
     }
 
-    fn installer_for(&self, env: &EnvironmentRevision) -> AppResult<Arc<dyn Installer>> {
+    pub(crate) fn installer_for(&self, env: &EnvironmentRevision) -> AppResult<Arc<dyn Installer>> {
         let spec = env.installer.as_ref().ok_or_else(|| {
             AppError::usage(format!("environment {} has no [installer] section", env.id))
         })?;
@@ -669,12 +686,20 @@ impl Lifecycle {
         }
 
         // Create the snapshot. Its ID is journaled right after the response.
-        let name = format!(
-            "scwc-{}-r{}-{}",
-            env.id,
-            env.revision,
-            ports.clock.now().seconds()
-        );
+        let name = match &options.snapshot_name {
+            Some(n) if is_resource_name(n) => n.clone(),
+            Some(n) => {
+                return Err(AppError::usage(format!(
+                    "snapshot name {n:?} is not valid: use 1 to 63 letters, digits, dots, dashes or underscores"
+                )));
+            }
+            None => format!(
+                "scwc-{}-r{}-{}",
+                env.id,
+                env.revision,
+                ports.clock.now().seconds()
+            ),
+        };
         let tags = attempt.marker().tags();
         let entry = self
             .journal_intent(

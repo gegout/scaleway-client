@@ -83,6 +83,15 @@ pub fn classify_tool_error(text: &str) -> ToolFailure {
         &t,
         &["quota exceeded", "quotas_exceeded", "quota(s) exceeded"],
     ) {
+        // A quota on one server type (`cp_servers_type_L4_1_24G has reached
+        // its quota`, seen live on 13 December 2026) means this project
+        // cannot get one more server of that type. That is the same
+        // situation as no stock of the type: the next candidate may still
+        // work. Every other quota (volumes, IPs, total servers) would also
+        // stop the next candidate, so it stops the deployment.
+        if t.contains("cp_servers_type_") {
+            return ToolFailure::Class(FailureClass::Capacity);
+        }
         return ToolFailure::Class(FailureClass::Policy);
     }
     if contains_any(
@@ -584,6 +593,23 @@ pub fn consumption(v: &Value, period: &str) -> Result<ConsumptionReport, CloudEr
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_quota_on_one_server_type_falls_back_and_any_other_quota_stops() {
+        assert_eq!(
+            classify_tool_error(
+                "cannot create the server: scaleway-sdk-go: quota exceeded(s): \
+                 cp_servers_type_L4_1_24G has reached its quota (2/2)"
+            ),
+            ToolFailure::Class(FailureClass::Capacity)
+        );
+        assert_eq!(
+            classify_tool_error(
+                "scaleway-sdk-go: quota exceeded(s): cp_volumes has reached its quota (10/10)"
+            ),
+            ToolFailure::Class(FailureClass::Policy)
+        );
+    }
 
     #[test]
     fn capacity_is_recognized_by_its_identifier_not_by_status() {

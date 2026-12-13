@@ -236,6 +236,73 @@ fn artifact_summary(a: &Artifact) -> CatalogSummary {
     }
 }
 
+/// Add what makes an artifact usable as an inference snap appliance.
+fn describe_appliance(
+    summary: &mut CatalogSummary,
+    record: &crate::inference_build::ApplianceRecord,
+) {
+    let Some(meta) = &record.artifact else {
+        return;
+    };
+    let model = meta.model.as_deref().unwrap_or("unknown model");
+    summary.description = format!(
+        "inference snap appliance {}: snap {} serving {model} behind an authenticated \
+         OpenAI-compatible endpoint ({}); {}",
+        record.name,
+        meta.snap,
+        if record.manifest.tls() {
+            "HTTPS, port 443"
+        } else {
+            "HTTP, port 80"
+        },
+        if record.state == crate::inference_build::ApplianceState::Validated {
+            "validated by a restore"
+        } else {
+            "NOT validated by a restore"
+        }
+    );
+    for tag in [
+        "inference",
+        "inference-snap-appliance",
+        record.name.as_str(),
+        meta.snap.as_str(),
+        meta.snapshot_name.as_str(),
+        record.state.as_str(),
+    ] {
+        if !summary.tags.iter().any(|t| t == tag) {
+            summary.tags.push(tag.to_owned());
+        }
+    }
+    let details = &mut summary.details;
+    details.insert("appliance".to_owned(), record.name.clone());
+    details.insert(
+        "appliance_state".to_owned(),
+        record.state.as_str().to_owned(),
+    );
+    details.insert("snapshot_name".to_owned(), meta.snapshot_name.clone());
+    details.insert("snap".to_owned(), meta.snap.clone());
+    details.insert("model".to_owned(), model.to_owned());
+    if let Some(engine) = &meta.engine {
+        details.insert("engine".to_owned(), engine.clone());
+    }
+    if let Some(gpu) = &meta.gpu_name {
+        details.insert("gpu".to_owned(), gpu.clone());
+    }
+    if !meta.potential_hardware.is_empty() {
+        details.insert(
+            "potential_hardware".to_owned(),
+            meta.potential_hardware.join(", "),
+        );
+    }
+    details.insert(
+        "deploy".to_owned(),
+        format!(
+            "scaleway-client inference-snap deploy --artifact {} (MCP: inference_snap_deploy)",
+            record.name
+        ),
+    );
+}
+
 fn candidates_text(candidates: &[CatalogCandidate]) -> String {
     candidates
         .iter()
@@ -890,7 +957,29 @@ impl Catalog {
                     .list_artifacts()
                     .await
                     .map_err(store_error)?;
-                out.extend(artifacts.iter().map(artifact_summary));
+                // An artifact that is the snapshot of an inference snap
+                // appliance is listed as such, so that a search for the
+                // snap, the model or "inference" finds it.
+                let appliances: Vec<crate::inference_build::ApplianceRecord> = self
+                    .ports
+                    .catalog
+                    .list_documents(crate::inference_build::DOC_KIND)
+                    .await
+                    .map_err(store_error)?
+                    .into_iter()
+                    .filter_map(|(_, json)| serde_json::from_str(&json).ok())
+                    .collect();
+                out.extend(artifacts.iter().map(|artifact| {
+                    let mut summary = artifact_summary(artifact);
+                    if let Some(record) = appliances.iter().find(|r| {
+                        r.artifact
+                            .as_ref()
+                            .is_some_and(|a| a.snapshot_id == artifact.provider_id)
+                    }) {
+                        describe_appliance(&mut summary, record);
+                    }
+                    summary
+                }));
             } else {
                 out.extend(self.manifests(kind).await?.iter().map(summary));
             }

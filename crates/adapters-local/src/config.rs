@@ -71,6 +71,23 @@ pub fn load_manifest(path: &Path) -> AppResult<EnvironmentManifest> {
     )
 }
 
+/// Parse an inference appliance manifest (`inference build --manifest`).
+pub fn parse_inference_manifest(
+    text: &str,
+    origin: &str,
+) -> AppResult<scwc_application::inference_build::InferenceManifest> {
+    toml::from_str(text).map_err(|e| AppError::usage(format!("{origin}: {}", e.message())))
+}
+
+pub fn load_inference_manifest(
+    path: &Path,
+) -> AppResult<scwc_application::inference_build::InferenceManifest> {
+    parse_inference_manifest(
+        &read(path, "cannot read inference manifest")?,
+        &path.display().to_string(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

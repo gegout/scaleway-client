@@ -1575,6 +1575,7 @@ version = "1.0.0"
 dependencies = [
  "rmcp",
  "rust_decimal",
+ "scwc-adapters-local",
  "scwc-adapters-scaleway",
  "scwc-application",
  "scwc-domain",

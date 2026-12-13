@@ -68,6 +68,7 @@ impl KeyringBackend for SystemKeyring {
 pub struct LocalCredentialStore {
     keyring: Arc<dyn KeyringBackend>,
     protected_file: Option<PathBuf>,
+    generated_dir: Option<PathBuf>,
 }
 
 impl LocalCredentialStore {
@@ -75,8 +76,82 @@ impl LocalCredentialStore {
         Self {
             keyring,
             protected_file,
+            generated_dir: None,
         }
     }
+
+    /// Directory of the keys this client generates: one file of mode 0600
+    /// per key, in a directory of mode 0700. Without it, generating fails.
+    #[must_use]
+    pub fn with_generated_dir(mut self, dir: PathBuf) -> Self {
+        self.generated_dir = Some(dir);
+        self
+    }
+
+    fn generated_path(&self, name: &str) -> Result<PathBuf, CredentialError> {
+        let dir = self.generated_dir.as_ref().ok_or_else(|| {
+            CredentialError::Unavailable("no directory for generated keys is configured".to_owned())
+        })?;
+        let plain = !name.is_empty()
+            && name.len() <= 120
+            && !name.starts_with('.')
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'));
+        if !plain {
+            return Err(CredentialError::UnsupportedReference(
+                "<generated key names use letters, digits, dots, dashes and underscores>"
+                    .to_owned(),
+            ));
+        }
+        Ok(dir.join(format!("{name}.key")))
+    }
+}
+
+/// 32 random bytes from the operating system, as a key of 64 hex digits
+/// behind a recognizable prefix.
+fn random_key() -> Result<String, CredentialError> {
+    use std::io::Read;
+    let mut bytes = [0u8; 32];
+    std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut bytes))
+        .map_err(|e| CredentialError::Unavailable(format!("no random source: {e}")))?;
+    let mut key = String::from("scwc-");
+    for b in bytes {
+        key.push_str(&format!("{b:02x}"));
+    }
+    Ok(key)
+}
+
+fn write_generated(path: &std::path::Path, value: &str) -> Result<(), CredentialError> {
+    use std::io::Write;
+    let unavailable =
+        |e: std::io::Error| CredentialError::Unavailable(format!("{}: {e}", path.display()));
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(unavailable)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+                .map_err(unavailable)?;
+        }
+    }
+    // A new file with the final mode, then an atomic rename: the key is
+    // never readable by others, and never half written.
+    let tmp = path.with_extension("key.tmp");
+    let _ = std::fs::remove_file(&tmp);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options.open(&tmp).map_err(unavailable)?;
+    file.write_all(value.as_bytes())
+        .and_then(|()| file.sync_all())
+        .map_err(unavailable)?;
+    std::fs::rename(&tmp, path).map_err(unavailable)
 }
 
 #[cfg(unix)]
@@ -152,10 +227,55 @@ impl CredentialStore for LocalCredentialStore {
                 .await
                 .map_err(|e| CredentialError::Unavailable(e.to_string()))?;
         }
+        if let Some(name) = reference.strip_prefix(scwc_application::ports::GENERATED_SCHEME) {
+            let path = self.generated_path(name)?;
+            let reference = reference.to_owned();
+            return tokio::task::spawn_blocking(move || {
+                if !path.exists() {
+                    return Err(CredentialError::NotFound(reference));
+                }
+                check_protected(&path)?;
+                let text = std::fs::read_to_string(&path).map_err(|e| {
+                    CredentialError::Unavailable(format!("{}: {e}", path.display()))
+                })?;
+                let value = text.trim();
+                if value.is_empty() {
+                    return Err(CredentialError::NotFound(reference));
+                }
+                Ok(SecretString::from(value.to_owned()))
+            })
+            .await
+            .map_err(|e| CredentialError::Unavailable(e.to_string()))?;
+        }
         // Do not echo the input: it may be a pasted secret value.
         Err(CredentialError::UnsupportedReference(
-            "<not a keyring: or file: reference>".to_owned(),
+            "<not a keyring:, file: or generated: reference>".to_owned(),
         ))
+    }
+
+    async fn generate(&self, name: &str) -> Result<SecretString, CredentialError> {
+        let path = self.generated_path(name)?;
+        tokio::task::spawn_blocking(move || {
+            let key = random_key()?;
+            write_generated(&path, &key)?;
+            Ok(SecretString::from(key))
+        })
+        .await
+        .map_err(|e| CredentialError::Unavailable(e.to_string()))?
+    }
+
+    async fn forget(&self, name: &str) -> Result<(), CredentialError> {
+        let path = self.generated_path(name)?;
+        tokio::task::spawn_blocking(move || match std::fs::remove_file(&path) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(CredentialError::Unavailable(format!(
+                "{}: {e}",
+                path.display()
+            ))),
+        })
+        .await
+        .map_err(|e| CredentialError::Unavailable(e.to_string()))?
     }
 }
 
@@ -253,5 +373,58 @@ mod tests {
         let s = store(FakeKeyring(Ok(None)), None);
         let err = s.resolve("3f2b6c1e-raw-secret-value").await.unwrap_err();
         assert!(!err.to_string().contains("3f2b6c1e"));
+    }
+
+    #[tokio::test]
+    async fn generated_keys_are_random_private_files_and_can_be_forgotten() {
+        use scwc_application::ports::GENERATED_SCHEME;
+        let dir = tempfile::tempdir().unwrap();
+        let keys = dir.path().join("generated-keys");
+        let store = LocalCredentialStore::new(Arc::new(FakeKeyring(Ok(None))), None)
+            .with_generated_dir(keys.clone());
+        let name = "inference-snap.nemotron";
+        let reference = format!("{GENERATED_SCHEME}{name}");
+
+        assert!(matches!(
+            store.resolve(&reference).await,
+            Err(CredentialError::NotFound(_))
+        ));
+        let first = store.generate(name).await.unwrap();
+        let first = first.expose_secret().to_owned();
+        assert!(
+            first.starts_with("scwc-") && first.len() == 69,
+            "{}",
+            first.len()
+        );
+        assert!(first[5..].bytes().all(|b| b.is_ascii_hexdigit()));
+        assert_eq!(
+            store.resolve(&reference).await.unwrap().expose_secret(),
+            first
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let file = keys.join(format!("{name}.key"));
+            assert_eq!(std::fs::metadata(&file).unwrap().mode() & 0o777, 0o600);
+            assert_eq!(std::fs::metadata(&keys).unwrap().mode() & 0o777, 0o700);
+        }
+        // Generating again replaces the key.
+        let second = store.generate(name).await.unwrap();
+        assert_ne!(second.expose_secret(), first);
+        assert_eq!(
+            store.resolve(&reference).await.unwrap().expose_secret(),
+            second.expose_secret()
+        );
+        store.forget(name).await.unwrap();
+        store.forget(name).await.unwrap();
+        assert!(store.resolve(&reference).await.is_err());
+
+        // A name cannot leave the directory.
+        for bad in ["../x", "a/b", "", ".hidden"] {
+            assert!(store.generate(bad).await.is_err(), "{bad}");
+        }
+        // Without a directory nothing is generated.
+        let none = LocalCredentialStore::new(Arc::new(FakeKeyring(Ok(None))), None);
+        assert!(none.generate(name).await.is_err());
     }
 }

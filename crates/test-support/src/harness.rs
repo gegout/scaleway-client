@@ -114,6 +114,7 @@ impl Harness {
             clock: clock.clone(),
             progress: progress.clone(),
             manifests: Arc::new(scwc_adapters_local::LocalManifestIo),
+            estimates: Arc::new(crate::fakes::MemoryEstimates::default()),
         };
         let lifecycle = Lifecycle::new(ports.clone(), Timeouts::spec_defaults(), 3600);
         Self {

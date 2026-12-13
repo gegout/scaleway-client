@@ -189,7 +189,7 @@ impl App {
         self.config.profile(name)
     }
 
-    async fn environment(&self, name: &str) -> AppResult<EnvironmentRevision> {
+    pub(crate) async fn environment(&self, name: &str) -> AppResult<EnvironmentRevision> {
         let id = EnvironmentId::new(name).map_err(|e| AppError::usage(e.to_string()))?;
         self.ports
             .catalog
@@ -205,7 +205,7 @@ impl App {
 
     /// The profile an environment is bound to. A `--profile` that disagrees
     /// is an error, never a silent override.
-    fn profile_for(
+    pub(crate) fn profile_for(
         &self,
         env: &EnvironmentRevision,
         requested: Option<&str>,
@@ -268,7 +268,20 @@ impl App {
             },
             Begin::New(record, token) => {
                 let id = record.id;
+                // Inference snap operations estimate and record themselves,
+                // with their hardware and cost.
+                let general = !subject.starts_with("inference-");
+                let operation = format!("op.{}", kind.as_str());
+                if general {
+                    self.announce_estimate(&operation).await;
+                }
+                let started = self.ports.clock.now().seconds();
                 let result = work(token).await;
+                if general && result.is_ok() {
+                    let took = self.ports.clock.now().seconds().saturating_sub(started);
+                    self.observe_run(&operation, crate::estimates::ANY, None, took, 0, &[])
+                        .await;
+                }
                 self.operations.finish(*record, &result).await;
                 result.map(|value| OpResult {
                     operation: id,
@@ -277,6 +290,108 @@ impl App {
                 })
             }
         }
+    }
+
+    // --- estimates ----------------------------------------------------------------
+
+    /// The estimates file. An unreadable file is reported once on the
+    /// progress channel and treated as empty: an estimate is information,
+    /// it never stops a run.
+    pub async fn estimate_book(&self) -> crate::estimates::EstimateBook {
+        match self.ports.estimates.load().await {
+            Ok(book) => book,
+            Err(e) => {
+                self.ports.progress.emit(ProgressEvent {
+                    phase: "estimate".to_owned(),
+                    message: crate::redact::sanitize(&format!(
+                        "the estimates file cannot be read: {e}"
+                    )),
+                    elapsed_secs: None,
+                });
+                crate::estimates::EstimateBook::default()
+            }
+        }
+    }
+
+    /// Write the estimates file.
+    pub async fn save_estimates(&self, book: &crate::estimates::EstimateBook) -> AppResult<()> {
+        self.ports
+            .estimates
+            .save(book)
+            .await
+            .map_err(|e| AppError::failure(format!("the estimates file cannot be written: {e}")))
+    }
+
+    /// Where the estimates file is.
+    pub fn estimates_location(&self) -> String {
+        self.ports.estimates.location()
+    }
+
+    /// Say on the progress channel how long this kind of operation took
+    /// before, when that is known.
+    async fn announce_estimate(&self, operation: &str) {
+        let book = self.estimate_book().await;
+        if let Some((entry, _)) = book.lookup(operation, crate::estimates::ANY, None)
+            && entry.samples > 0
+        {
+            self.ports.progress.emit(ProgressEvent {
+                phase: "estimate".to_owned(),
+                message: format!(
+                    "ESTIMATE: about {} s, from {} earlier run(s)",
+                    entry.duration_seconds, entry.samples
+                ),
+                elapsed_secs: None,
+            });
+        }
+    }
+
+    /// Fold a finished run into the estimates file, with the hourly price
+    /// its deployments were attributed. Failing to write is not an error
+    /// of the run.
+    pub(crate) async fn observe_run(
+        &self,
+        operation: &str,
+        subject: &str,
+        hardware: Option<&str>,
+        duration_seconds: i64,
+        compute_seconds: i64,
+        deployments: &[DeploymentId],
+    ) {
+        let Ok(duration) = u64::try_from(duration_seconds) else {
+            return;
+        };
+        // A run that took no time at all was a replay or a no-op.
+        if duration == 0 {
+            return;
+        }
+        let Ok(mut book) = self.ports.estimates.load().await else {
+            return;
+        };
+        let today: String = self
+            .ports
+            .clock
+            .now()
+            .to_rfc3339()
+            .chars()
+            .take(10)
+            .collect();
+        book.observe(
+            operation,
+            subject,
+            hardware,
+            duration,
+            u64::try_from(compute_seconds).unwrap_or(0),
+            &today,
+        );
+        for id in deployments {
+            if let Ok(Some(d)) = self.ports.catalog.get_deployment(id).await
+                && let (Some(hw), Some(rate)) = (&d.selected_hardware, &d.hourly_rate)
+                && let Ok(eur) = rate.amount.to_string().parse::<f64>()
+            {
+                book.observe_rate(hw.as_str(), eur, &today);
+            }
+        }
+        let _ = self.ports.estimates.save(&book).await;
     }
 
     // --- budget gate (design v2, section 7) ---------------------------------------
@@ -299,7 +414,7 @@ impl App {
     /// Rates are looked up only when a budget policy exists: without one
     /// the decision is `allowed` whatever the price. The decision is
     /// audited either way.
-    async fn authorize_environment(
+    pub(crate) async fn authorize_environment(
         &self,
         profile: &Profile,
         env: &EnvironmentRevision,
@@ -397,7 +512,7 @@ impl App {
     /// evaluated at zero and the decision carries the warning that storage
     /// is not estimated: warned, not refused. Compute prices that are
     /// unknown still fail closed.
-    async fn authorize_storage(
+    pub(crate) async fn authorize_storage(
         &self,
         profile: &Profile,
         operation: &str,
@@ -1365,7 +1480,10 @@ impl App {
             ),
             None => None,
         };
-        let endpoint = InferenceEndpoint { base_url, token };
+        let mut endpoint = InferenceEndpoint::new(base_url, token);
+        endpoint.trusted_certificate_pem = self
+            .inference_trusted_certificate(deployment.deployment.id)
+            .await;
         let mut warnings = deployment.warnings.clone();
         if endpoint_def.scheme == Scheme::Http {
             // Printed every session (CHAT-01). The manifest already holds

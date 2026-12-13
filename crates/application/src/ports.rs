@@ -635,6 +635,11 @@ pub struct GuestCommand {
     /// input, ahead of `stdin_secret`). Names match `[A-Za-z_][A-Za-z0-9_]*`;
     /// values hold no NUL and no line break.
     pub env: Vec<(String, SecretString)>,
+    /// The caller parses standard output as data (a JSON body, an event
+    /// stream) and never shows it as is. Adapters then return it whole, up
+    /// to their size cap, instead of shortening each line for display.
+    /// Control characters are still removed.
+    pub machine_output: bool,
 }
 
 impl GuestCommand {
@@ -649,7 +654,13 @@ impl GuestCommand {
             stdin_secret: None,
             timeout_secs: 120,
             env: Vec::new(),
+            machine_output: false,
         }
+    }
+    /// Standard output is data for a parser, not text for a person.
+    pub fn machine_output(mut self) -> Self {
+        self.machine_output = true;
+        self
     }
     /// Add one environment variable that never reaches a command line.
     pub fn env(mut self, name: impl Into<String>, value: SecretString) -> Self {
@@ -846,6 +857,13 @@ pub trait Installer: Send + Sync {
         &self,
         ctx: &InstallContext,
     ) -> Result<Vec<EndpointDef>, InstallError>;
+    /// Facts about the installed guest, read from the guest itself: OS,
+    /// kernel, driver, package revision and the like. Recorded as artifact
+    /// metadata. Keys are stable per recipe. A recipe with nothing to
+    /// report returns an empty map.
+    async fn facts(&self, _ctx: &InstallContext) -> Result<BTreeMap<String, String>, InstallError> {
+        Ok(BTreeMap::new())
+    }
 }
 
 pub trait InstallerRegistry: Send + Sync {
@@ -861,6 +879,20 @@ pub trait InstallerRegistry: Send + Sync {
 pub struct InferenceEndpoint {
     pub base_url: String,
     pub token: Option<SecretString>,
+    /// A PEM certificate to trust for this endpoint in addition to the
+    /// system roots: the self-signed certificate of an appliance. Public
+    /// data. Certificate verification itself is never switched off.
+    pub trusted_certificate_pem: Option<String>,
+}
+
+impl InferenceEndpoint {
+    pub fn new(base_url: impl Into<String>, token: Option<SecretString>) -> Self {
+        Self {
+            base_url: base_url.into(),
+            token,
+            trusted_certificate_pem: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -930,6 +962,11 @@ pub struct InferenceError {
 /// Receives streamed text as it arrives.
 pub trait ChunkSink: Send {
     fn on_text(&mut self, text: &str);
+    /// Reasoning ("thinking") text that a reasoning model streams before
+    /// its answer. It is not part of the answer; a sink may ignore it.
+    fn on_reasoning(&mut self, text: &str) {
+        let _ = text;
+    }
 }
 
 #[async_trait]
@@ -965,10 +1002,32 @@ pub enum CredentialError {
     Unprotected(String),
 }
 
+/// Scheme of a reference to a key this client generated itself.
+pub const GENERATED_SCHEME: &str = "generated:";
+
 /// Resolves secret *references*. Values never leave as plain strings.
+///
+/// A store may also generate keys. A generated key is created by this
+/// client for something it deploys (the API key of an inference snap
+/// appliance); it is kept outside the state database and is read back with
+/// the reference `generated:<name>`.
 #[async_trait]
 pub trait CredentialStore: Send + Sync {
     async fn resolve(&self, reference: &str) -> Result<SecretString, CredentialError>;
+
+    /// Create a new random key under `name`, replacing an older one.
+    async fn generate(&self, name: &str) -> Result<SecretString, CredentialError> {
+        let _ = name;
+        Err(CredentialError::Unavailable(
+            "this secret store cannot generate keys".to_owned(),
+        ))
+    }
+
+    /// Remove the generated key `name`. Absent is not an error.
+    async fn forget(&self, name: &str) -> Result<(), CredentialError> {
+        let _ = name;
+        Ok(())
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1206,4 +1265,6 @@ pub struct Ports {
     pub progress: Arc<dyn ProgressSink>,
     /// Manifest parsing and local manifest files (design v2, section 4).
     pub manifests: Arc<dyn crate::catalog::ManifestIo>,
+    /// Duration and cost estimates learned from earlier runs.
+    pub estimates: Arc<dyn crate::estimates::EstimateStore>,
 }

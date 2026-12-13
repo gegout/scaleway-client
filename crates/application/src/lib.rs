@@ -4,6 +4,7 @@
 
 pub mod app;
 pub mod app_budget;
+pub mod app_inference;
 pub mod app_services;
 pub mod apps;
 pub mod budget;
@@ -12,10 +13,13 @@ pub mod chat;
 pub mod config;
 pub mod delegate;
 pub mod error;
+pub mod estimates;
 pub mod factory;
 pub mod finops;
 pub mod gate;
 pub mod guest;
+pub mod inference_build;
+pub mod inference_snaps;
 pub mod lifecycle;
 pub mod operations;
 pub mod ports;

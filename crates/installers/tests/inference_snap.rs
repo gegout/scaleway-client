@@ -752,6 +752,12 @@ fn build_02_registry_get_and_list() {
         names,
         [
             ("inference-snap".to_owned(), "1".to_owned()),
+            ("inference-snap-appliance".to_owned(), "1".to_owned()),
+            (
+                "inference-snap-appliance".to_owned(),
+                "1-tls-selfsigned".to_owned(),
+            ),
+            ("inference-snap-appliance".to_owned(), "1-tls".to_owned()),
             ("anbox-cloud-appliance".to_owned(), "1".to_owned()),
             ("script".to_owned(), "1".to_owned()),
         ]

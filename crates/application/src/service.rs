@@ -2158,6 +2158,7 @@ impl Services {
                     application: ctx.app.as_ref().map(|a| a.name.clone()),
                     application_version: ctx.app.as_ref().map(|a| a.version.to_string()),
                     unprotected,
+                    snapshot_name: None,
                 },
             )
             .await
@@ -3269,6 +3270,7 @@ impl Services {
                     application: ctx.app.as_ref().map(|a| a.name.clone()),
                     application_version: ctx.app.as_ref().map(|a| a.version.to_string()),
                     unprotected: true,
+                    snapshot_name: None,
                 },
             )
             .await?;

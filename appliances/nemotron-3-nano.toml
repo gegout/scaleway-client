@@ -1,0 +1,76 @@
+# Inference snap appliance manifest: Nemotron 3 Nano.
+#
+# The short way needs no manifest at all, only the name of the snap:
+#   scaleway-client inference-snap build nemotron-3-nano --dry-run
+#   scaleway-client inference-snap build nemotron-3-nano
+#
+# This file is the long way, for when the defaults do not fit:
+#   scaleway-client inference-snap build --manifest appliances/nemotron-3-nano.toml
+# Then start it on demand:
+#   scaleway-client inference-snap deploy --artifact nemotron-root-v1
+#   scaleway-client inference-snap destroy --env nemotron
+#
+# The same manifest works for any Canonical inference snap: change
+# inference.snap and the names. See docs/inference-appliance.md.
+
+[environment]
+name = "nemotron"
+version = "1.0"
+description = "Nemotron 3 Nano behind an authenticated OpenAI-compatible endpoint"
+# profile = "default"
+
+[compute]
+zone = "fr-par-2"
+architecture = "amd64"
+# Scaleway image label, used as given. This one is the Ubuntu 24.04 GPU
+# image (NVIDIA driver preinstalled) that was booted live on 12 December
+# 2026. An unknown label fails at provisioning; nothing is guessed.
+image = "ubuntu_noble_gpu_os_13_nvidia"
+# Ordered fallback. One attempt per type, in this zone only. A failed
+# attempt is cleaned up before the next type is tried.
+instance_types = ["L40S-1-48G", "L40S-2-48G", "H100-1-80G"]
+
+[storage]
+size_gb = 200
+# Provider name of the snapshot and name of the appliance artifact.
+snapshot_name = "nemotron-root-v1"
+protect_snapshot = true
+
+[inference]
+# The name of the inference snap is all that is needed. Its API port
+# (8330 for this snap) comes from the inference snaps documentation; the
+# engine and the model identifier are read from the installed snap.
+snap = "nemotron-3-nano"
+# Optional:
+# channel = "stable"
+# revision = "41"            # pin a revision
+# engine = "nvidia-gpu"      # default: the snap's own automatic choice
+# model = "<identifier>"     # fail the build unless /v1/models lists it
+# backend_port = 9000        # only for a snap the documentation does not list
+startup_timeout_seconds = 1200
+
+[network]
+firewall = "ufw"
+# The public endpoint is HTTPS on port 443, with a certificate generated
+# on each instance and returned with the API key.
+# allow_plain_http = true    # plain HTTP on port 80 instead: the API key
+#                            # and the conversation travel unencrypted
+# A certificate of your own instead of a generated one (still port 443):
+# [network.tls]
+# certificate_ref = "nemotron-tls-cert"
+# private_key_ref = "nemotron-tls-key"
+# public_host = "nemotron.example.org"
+
+# There is no API key to configure. The client generates one for each
+# build and each deployment, hands it to whoever asked for the appliance,
+# and never stores it in the snapshot.
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"
+
+[lifecycle]
+cleanup_on_failure = true
+cleanup_after_capture = true
+validate_snapshot_restore = true
+reboot_validation = true

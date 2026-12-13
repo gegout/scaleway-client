@@ -1,0 +1,35 @@
+# Inference snap appliance manifest: SmolLM2 on a CPU-only instance.
+#
+# Validated live on 13 December 2026 on POP2-2C-8G: engine cpu, model
+# smollm2-135m, deploy from the snapshot in about one minute. Measured:
+# 75 to 95 tokens per second on two vCPUs (docs/live-validation.md,
+# sections 6 and 7). A 135M model: fluent, often inaccurate.
+#
+# The same build by name:
+#   scaleway-client inference-snap build smollm2 --cpu --type POP2-2C-8G
+# or with this manifest:
+#   scaleway-client inference-snap build --manifest appliances/smollm2.toml
+
+[environment]
+name = "smollm2"
+version = "1.0"
+description = "SmolLM2 on CPU behind an authenticated OpenAI-compatible endpoint"
+
+[compute]
+zone = "fr-par-2"
+image = "ubuntu_noble"
+instance_types = ["POP2-2C-8G", "POP2-4C-16G"]
+
+[storage]
+size_gb = 60
+snapshot_name = "smollm2-root-v1"
+protect_snapshot = true
+
+[inference]
+# Documented API port: 8344.
+snap = "smollm2"
+gpu = "none"
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"

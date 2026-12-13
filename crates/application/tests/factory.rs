@@ -29,6 +29,7 @@ fn capture() -> Option<CaptureOptions> {
         application: Some("demo".into()),
         application_version: Some("1.0".into()),
         unprotected: false,
+        snapshot_name: None,
     })
 }
 

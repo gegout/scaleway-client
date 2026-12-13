@@ -5,6 +5,7 @@
 pub mod clock;
 pub mod config;
 pub mod credentials;
+pub mod estimates;
 pub mod manifest;
 pub mod sqlite;
 pub mod ssh;

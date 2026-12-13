@@ -137,6 +137,7 @@ fn skill_03_skills_install_only_on_request_and_never_overwrite() {
             "environment-builder",
             "environment-deployer",
             "inference-snap-deployer",
+            "inference-snap-builder",
             "anbox-cloud-deployer",
             "snapshot-manager",
             "budget-manager",
@@ -190,7 +191,7 @@ fn skill_03_skills_install_only_on_request_and_never_overwrite() {
             .iter()
             .filter(|x| x["installed"] == true)
             .count(),
-        14
+        15
     );
     assert_eq!(s.json(&["--json", "skills", "install", "nope"]).0, 2);
 }
@@ -207,9 +208,10 @@ fn skill_02_every_skill_has_the_required_sections_and_no_credentials() {
             .map(|t| t["name"].as_str().unwrap().to_owned())
             .collect()
     };
-    // The 22 tools of the first build plus the 22 of design v2, section 9,
+    // The 22 tools of the first build, the 22 of design v2, section 9, and
+    // the 6 of the inference appliance builder,
     // as the binary really lists them. A skill may name nothing else.
-    assert_eq!(tools.len(), 44);
+    assert_eq!(tools.len(), 50);
     for tool in V2_TOOLS {
         assert!(
             tools.contains(&format!("scaleway_client_{tool}")),
@@ -270,8 +272,8 @@ fn skill_02_every_skill_has_the_required_sections_and_no_credentials() {
         let embedded = skills_embedded();
         assert!(embedded.contains(&name), "{name} is not embedded");
     }
-    assert_eq!(seen, 15, "skills on disk");
-    assert_eq!(skills_embedded().len(), 15, "skills embedded");
+    assert_eq!(seen, 16, "skills on disk");
+    assert_eq!(skills_embedded().len(), 16, "skills embedded");
 }
 
 /// The tools design v2 (section 9) adds to the local MCP server. All of
@@ -1146,4 +1148,133 @@ fn v2_install_script_is_posix_idempotent_and_installs_agents_only_on_request() {
         .unwrap();
     assert_eq!(bad.status.code(), Some(2));
     assert_eq!(std::fs::read_dir(home.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn inference_snap_is_the_command_and_a_snap_name_is_enough_for_a_plan() {
+    let s = configured();
+    let key = s.path("id_ed25519");
+    std::fs::write(&key, "not a real key").unwrap();
+    let key = key.to_str().unwrap();
+
+    // The documented snaps, with their ports.
+    let (code, snaps) = s.json(&["--json", "inference-snap", "snaps"]);
+    assert_eq!(code, 0, "{snaps}");
+    let nano = snaps
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["snap"] == "nemotron-3-nano")
+        .unwrap();
+    assert_eq!(nano["api_port"], 8330);
+
+    // HTTPS on port 443 by default; no key and no port to configure.
+    let (code, plan) = s.json(&[
+        "--json",
+        "inference-snap",
+        "build",
+        "nemotron-3-nano",
+        "--ssh-key",
+        key,
+        "--dry-run",
+    ]);
+    assert_eq!(code, 0, "{plan}");
+    assert_eq!(plan["appliance"], "nemotron-3-nano");
+    assert_eq!(plan["recipe"], "inference-snap-appliance");
+    assert_eq!(plan["public_endpoint"], "https://<instance address>:443/v1");
+    assert_eq!(
+        plan["secret_references"],
+        serde_json::json!(["generated:inference-snap.nemotron-3-nano-build"])
+    );
+
+    // Plain HTTP is port 80.
+    let (code, plan) = s.json(&[
+        "--json",
+        "inference-snap",
+        "build",
+        "smollm2",
+        "--cpu",
+        "--allow-plain-http",
+        "--ssh-key",
+        key,
+        "--dry-run",
+    ]);
+    assert_eq!(code, 0, "{plan}");
+    assert_eq!(plan["public_endpoint"], "http://<instance address>:80/v1");
+    assert_eq!(plan["image"], "ubuntu_noble");
+
+    // The shipped manifest still works; the old command name is gone.
+    let manifest = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../appliances/nemotron-3-nano.toml"
+    );
+    let (code, plan) = s.json(&[
+        "--json",
+        "inference-snap",
+        "build",
+        "--manifest",
+        manifest,
+        "--dry-run",
+    ]);
+    assert_eq!(code, 0, "{plan}");
+    assert_eq!(plan["appliance"], "nemotron");
+    assert_ne!(s.run(&["inference", "list"]).status.code(), Some(0));
+    assert_eq!(s.run(&["inference-snap", "build"]).status.code(), Some(2));
+    // Nothing was registered or created by any of this.
+    let (_, list) = s.json(&["--json", "inference-snap", "list"]);
+    assert_eq!(list, serde_json::json!([]));
+}
+
+#[test]
+fn estimates_file_is_shown_initialised_once_and_used_by_a_plan() {
+    let s = configured();
+    let (code, shown) = s.json(&["--json", "estimates"]);
+    assert_eq!(code, 0, "{shown}");
+    let file = shown["file"].as_str().unwrap().to_owned();
+    assert!(file.ends_with("estimates.toml"), "{file}");
+    assert_eq!(shown["exists"], false);
+    assert!(!std::path::Path::new(&file).exists());
+    // The shipped starting values are used without a file.
+    let operations = shown["estimates"]["operation"].as_array().unwrap();
+    assert!(
+        operations
+            .iter()
+            .any(|o| o["operation"] == "inference-snap.build" && o["subject"] == "qwen3-6")
+    );
+    assert!(shown["note"].as_str().unwrap().contains("ESTIMATES"));
+
+    // --init writes the file once and never overwrites an edited one.
+    let (code, _) = s.json(&["--json", "estimates", "--init"]);
+    assert_eq!(code, 0);
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        text.contains("[rates.L4-1-24G]") || text.contains("[rates.\"L4-1-24G\"]"),
+        "{text}"
+    );
+    let edited = text.replace("duration_seconds = 1645", "duration_seconds = 999");
+    assert_ne!(edited, text);
+    std::fs::write(&file, &edited).unwrap();
+    let (_, again) = s.json(&["--json", "estimates", "--init"]);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), edited);
+    assert_eq!(again["exists"], true);
+
+    // A plan reads the edited figure: the file is the configuration.
+    let key = s.path("id_ed25519");
+    std::fs::write(&key, "not a real key").unwrap();
+    let (code, plan) = s.json(&[
+        "--json",
+        "inference-snap",
+        "build",
+        "qwen3-6",
+        "--type",
+        "L4-1-24G",
+        "--ssh-key",
+        key.to_str().unwrap(),
+        "--dry-run",
+    ]);
+    assert_eq!(code, 0, "{plan}");
+    assert_eq!(plan["estimate"]["duration_seconds"], 999);
+    assert_eq!(plan["estimate"]["samples"], 1);
+    assert!(plan["estimate"]["compute_cost_eur"].as_f64().unwrap() > 0.0);
+    assert!(plan["estimate"]["storage_eur_per_day"].as_f64().unwrap() > 0.0);
 }

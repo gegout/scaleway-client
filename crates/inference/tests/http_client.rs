@@ -86,6 +86,7 @@ fn endpoint_at(addr: SocketAddr, token: Option<&str>) -> InferenceEndpoint {
     InferenceEndpoint {
         base_url: format!("http://{addr}/v1"),
         token: token.map(|t| SecretString::from(t.to_string())),
+        trusted_certificate_pem: None,
     }
 }
 

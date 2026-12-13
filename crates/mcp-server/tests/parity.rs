@@ -70,6 +70,15 @@ const V2_WORKFLOW_TOOLS: [&str; 14] = [
     "usage_optimize",
     "instance_create",
 ];
+/// The inference appliance builder: one read tool, five that act.
+const INFERENCE_TOOLS: [&str; 6] = [
+    "inference_snap_status",
+    "inference_snap_build",
+    "inference_snap_validate",
+    "inference_snap_capture",
+    "inference_snap_deploy",
+    "inference_snap_destroy",
+];
 const WORKFLOW_TOOLS: [&str; 11] = [
     "register_environment",
     "build_environment",
@@ -87,16 +96,18 @@ const WORKFLOW_TOOLS: [&str; 11] = [
 #[test]
 fn mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas() {
     let names: BTreeSet<&str> = tools::TOOLS.iter().map(|t| t.name).collect();
-    // The 22 tools of the first build, unchanged, plus the 22 of design v2.
+    // The 22 tools of the first build, unchanged, the 22 of design v2 and
+    // the 6 of the inference appliance builder.
     let expected: BTreeSet<&str> = READ_TOOLS
         .iter()
         .chain(WORKFLOW_TOOLS.iter())
         .chain(V2_READ_TOOLS.iter())
         .chain(V2_WORKFLOW_TOOLS.iter())
+        .chain(INFERENCE_TOOLS.iter())
         .copied()
         .collect();
-    assert_eq!(expected.len(), 44);
-    assert_eq!(tools::TOOLS.len(), 44, "no tool is defined twice");
+    assert_eq!(expected.len(), 50);
+    assert_eq!(tools::TOOLS.len(), 50, "no tool is defined twice");
     assert_eq!(names, expected);
     for tool in tools::TOOLS {
         let def = tools::definition(tool);
@@ -111,7 +122,9 @@ fn mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas() {
         assert_eq!(def["inputSchema"]["additionalProperties"], false);
         assert!(def["description"].as_str().unwrap().len() > 20);
         strict_schema(tool.name, &def["inputSchema"]);
-        let read_only = READ_TOOLS.contains(&tool.name) || V2_READ_TOOLS.contains(&tool.name);
+        let read_only = READ_TOOLS.contains(&tool.name)
+            || V2_READ_TOOLS.contains(&tool.name)
+            || tool.name == "inference_snap_status";
         assert_eq!(
             def["annotations"]["readOnlyHint"], read_only,
             "{}",
@@ -167,7 +180,15 @@ fn mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas() {
                     // the name of the environment `instance_create` makes.
                     "service",
                     "instance",
-                    "name"
+                    "name",
+                    // Inference appliances: an appliance, its snapshot, or
+                    // the manifest that names the appliance, its zone and
+                    // its hardware list.
+                    "appliance",
+                    "artifact",
+                    "manifest_toml",
+                    // The name of the inference snap names the appliance.
+                    "snap"
                 ]
                 .contains(r)),
                 "{} needs an explicit scope",
@@ -204,6 +225,11 @@ fn mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas() {
             "service_resume",
             "service_destroy",
             "instance_create",
+            "inference_snap_build",
+            "inference_snap_validate",
+            "inference_snap_capture",
+            "inference_snap_deploy",
+            "inference_snap_destroy",
         ])
     );
 }
@@ -487,7 +513,7 @@ async fn mcp_01_the_server_speaks_mcp_over_a_real_transport() {
         Some("scaleway-client")
     );
     let listed = session.list_tools().await.unwrap();
-    assert_eq!(listed.len(), 44);
+    assert_eq!(listed.len(), 50);
     assert_eq!(
         session.count_resources().await.unwrap(),
         tools::RESOURCES.len()
@@ -1335,4 +1361,306 @@ async fn v2_resources_optimization_and_instance_create_reach_the_facade() {
     assert!(!ok);
     assert_eq!(v["error"]["kind"], "usage", "{v}");
     assert_eq!(h.cloud.server_ids().len(), 1);
+}
+
+// --- inference appliance builder ----------------------------------------------------
+
+const APPLIANCE_MANIFEST: &str = include_str!("../../../appliances/nemotron-3-nano.toml");
+
+fn appliance_rig() -> (Harness, App, Arc<FakeApplianceRecipe>, String) {
+    let recipe = Arc::new(FakeApplianceRecipe::new());
+    let h = Harness::with_installers(Arc::new(
+        StaticInstallers::default()
+            .with(recipe.clone())
+            // The HTTPS variant, so that a default (HTTPS) plan compiles.
+            .with(Arc::new(FakeApplianceRecipe::self_signed())),
+    ));
+    recipe.guest.set(h.guest.clone()).ok();
+    h.guest.on(&["true"], vec![guest_ok("")]);
+    h.guest.on(&["systemctl", "reboot"], vec![guest_ok("")]);
+    h.inference.set_appliance(Some(ApplianceSim {
+        public_port: 80,
+        model: NEMOTRON_MODEL.to_owned(),
+        accept_anonymous: false,
+        open_ports: Vec::new(),
+        certificate: None,
+    }));
+    // The fake recipe stands in for version 1 of the recipe: plain HTTP.
+    let manifest = APPLIANCE_MANIFEST
+        .replace("# allow_plain_http = true ", "allow_plain_http = true #")
+        .replace("~/.ssh/id_ed25519", "/keys/id_ed25519");
+    assert!(manifest.contains("\nallow_plain_http = true #"));
+    let a = app(&h);
+    (h, a, recipe, manifest)
+}
+
+#[tokio::test]
+async fn inference_builder_is_the_same_through_mcp_and_the_facade() {
+    let (h, a, _recipe, manifest) = appliance_rig();
+    let parsed = scwc_adapters_local::config::parse_inference_manifest(&manifest, "m").unwrap();
+
+    // Plan: read only, identical, nothing created.
+    let plan = mcp(
+        &a,
+        "inference_snap_status",
+        json!({"manifest_toml": manifest}),
+    )
+    .await;
+    assert_eq!(plan, value(&a.inference_plan(&parsed).await.unwrap()));
+    assert_eq!(plan["snapshot_name"], "nemotron-root-v1");
+    assert!(h.cloud.mutations().is_empty());
+    assert_eq!(mcp(&a, "inference_snap_status", json!({})).await, json!([]));
+
+    // Build over MCP.
+    let built = mcp(
+        &a,
+        "inference_snap_build",
+        json!({"snap": "nemotron-3-nano", "manifest_toml": manifest, "client_request_id": "ib-1"}),
+    )
+    .await;
+    assert_eq!(built["result"]["state"], "validated");
+    assert_eq!(
+        built["result"]["artifact"]["snapshot_name"],
+        "nemotron-root-v1"
+    );
+    assert_eq!(
+        built["result"]["artifact"]["validated_hardware"],
+        json!(["L40S-1-48G"])
+    );
+    assert_eq!(h.billable_left(), 0);
+
+    // The record is the same from both sides, by name or by snapshot name.
+    let shown = mcp(
+        &a,
+        "inference_snap_status",
+        json!({"appliance": "nemotron-root-v1"}),
+    )
+    .await;
+    assert_eq!(shown, value(&a.inference_show("nemotron").await.unwrap()));
+    assert_eq!(
+        mcp(&a, "inference_snap_status", json!({})).await,
+        value(&a.inference_list().await.unwrap())
+    );
+
+    // Deploy over MCP; the facade replays the same request.
+    let deployed = mcp(
+        &a,
+        "inference_snap_deploy",
+        json!({"artifact": "nemotron-root-v1", "client_request_id": "id-1"}),
+    )
+    .await;
+    let replay = a
+        .inference_deploy("nemotron-root-v1", false, "id-1")
+        .await
+        .unwrap();
+    assert!(replay.replayed);
+    // The replay is the stored result. Two fields describe a call, not the
+    // deployment, and so differ: what this call measured (a replay
+    // measured nothing) and the estimate at the time of the call.
+    assert!(deployed["result"]["actual"]["duration_seconds"].is_number());
+    assert!(replay.result.actual.is_none());
+    let without_call_fields = |mut v: Value| {
+        for field in ["actual", "estimate"] {
+            v.as_object_mut().unwrap().remove(field);
+        }
+        v
+    };
+    assert_eq!(
+        without_call_fields(deployed["result"].clone()),
+        without_call_fields(value(&replay.result))
+    );
+    // The generated key goes to whoever asked for the appliance: in the
+    // deploy answer, and again on request.
+    let key = deployed["result"]["access"]["api_key"].as_str().unwrap();
+    assert!(key.len() >= 16);
+    assert!(
+        deployed["result"]["access"]["endpoint"]
+            .as_str()
+            .unwrap()
+            .ends_with(":80/v1")
+    );
+    let access = mcp(
+        &a,
+        "inference_snap_status",
+        json!({"appliance": "nemotron", "show_api_key": true}),
+    )
+    .await;
+    assert_eq!(
+        access,
+        value(&a.inference_access("nemotron").await.unwrap())
+    );
+    assert_eq!(access[0]["api_key"], key);
+    // An estimate before the next call: the same from both sides.
+    let estimate = mcp(
+        &a,
+        "inference_snap_status",
+        json!({"appliance": "nemotron", "estimate": "deploy", "hardware": "L40S-1-48G"}),
+    )
+    .await;
+    assert_eq!(
+        estimate,
+        value(
+            &a.inference_estimate("deploy", "nemotron", Some("L40S-1-48G"))
+                .await
+                .unwrap()
+        )
+    );
+    assert_eq!(estimate["operation"], "inference-snap.deploy");
+    assert!(estimate["note"].as_str().unwrap().contains("ESTIMATE"));
+    assert!(plan["estimate"]["duration_seconds"].is_number());
+    assert!(deployed["result"]["estimate"].is_object());
+    // The record and the list never carry it.
+    for v in [
+        mcp(
+            &a,
+            "inference_snap_status",
+            json!({"appliance": "nemotron"}),
+        )
+        .await,
+        mcp(&a, "inference_snap_status", json!({})).await,
+    ] {
+        assert!(!v.to_string().contains(key));
+    }
+
+    // Validate, then destroy. The snapshot stays.
+    let validated = mcp(
+        &a,
+        "inference_snap_validate",
+        json!({"appliance": "nemotron", "client_request_id": "iv-1"}),
+    )
+    .await;
+    assert_eq!(validated["result"]["passed"], true);
+    let destroyed = mcp(
+        &a,
+        "inference_snap_destroy",
+        json!({"appliance": "nemotron", "client_request_id": "ix-1"}),
+    )
+    .await;
+    assert_eq!(destroyed["result"]["remaining"], json!([]));
+    assert_eq!(h.billable_left(), 0);
+    let snapshot = built["result"]["artifact"]["snapshot_id"].as_str().unwrap();
+    assert!(h.cloud.snapshot_exists(snapshot));
+
+    // The build cleaned up after itself: it had no key to hand out. No
+    // other answer carries a key, and no configured secret appears.
+    assert_eq!(built["result"]["access"], json!([]));
+    for v in [&built, &shown, &validated, &destroyed] {
+        assert!(!v.to_string().contains(key));
+    }
+    for v in [&built, &shown, &deployed, &validated, &destroyed] {
+        assert!(!v.to_string().contains(API_KEY_VALUE));
+    }
+}
+
+#[tokio::test]
+async fn inference_snap_name_alone_plans_a_build_and_lists_the_documented_snaps() {
+    let (h, a, _recipe, _manifest) = appliance_rig();
+    let known = mcp(&a, "inference_snap_status", json!({"known_snaps": true})).await;
+    let nano = known
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["snap"] == "nemotron-3-nano")
+        .unwrap();
+    assert_eq!(
+        (nano["api_port"].as_u64(), nano["reserved_port"].as_u64()),
+        (Some(8330), Some(8331))
+    );
+
+    // A plan from the name alone: documented port, HTTPS on 443, a
+    // generated key. The SSH key is named because the test machine has no
+    // default one.
+    let plan = mcp(
+        &a,
+        "inference_snap_status",
+        json!({"snap": "qwen3-6", "ssh_key": "/keys/id_ed25519"}),
+    )
+    .await;
+    assert_eq!(plan["appliance"], "qwen3-6");
+    assert_eq!(plan["snap"], "qwen3-6");
+    assert_eq!(plan["recipe"], "inference-snap-appliance");
+    assert_eq!(plan["recipe_version"], "1-tls-selfsigned");
+    assert!(
+        plan["public_endpoint"]
+            .as_str()
+            .unwrap()
+            .ends_with(":443/v1")
+    );
+    assert_eq!(
+        plan["secret_references"],
+        json!(["generated:inference-snap.qwen3-6-build"])
+    );
+    let plain = mcp(
+        &a,
+        "inference_snap_status",
+        json!({"snap": "smollm2", "cpu": true, "allow_plain_http": true, "ssh_key": "/keys/id_ed25519"}),
+    )
+    .await;
+    assert!(
+        plain["public_endpoint"]
+            .as_str()
+            .unwrap()
+            .ends_with(":80/v1")
+    );
+
+    // A snap the documentation does not list is planned too: its port is
+    // read from the installed snap.
+    let unlisted = mcp(
+        &a,
+        "inference_snap_status",
+        json!({"snap": "not-a-listed-snap", "channel": "beta", "ssh_key": "/keys/id_ed25519"}),
+    )
+    .await;
+    assert!(
+        unlisted["notes"]
+            .to_string()
+            .contains("read from the installed snap"),
+        "{unlisted}"
+    );
+    // A mismatching manifest is refused.
+    let (ok, v) = tool_result(
+        &a,
+        "inference_snap_build",
+        &json!({"snap": "qwen3-6", "manifest_toml": APPLIANCE_MANIFEST, "client_request_id": "m-1"}),
+    )
+    .await;
+    assert!(!ok, "{v}");
+    assert!(v.to_string().contains("nemotron-3-nano"), "{v}");
+    assert!(h.cloud.mutations().is_empty());
+}
+
+#[tokio::test]
+async fn inference_tools_refuse_bad_input_without_touching_the_cloud() {
+    let (h, a, _recipe, manifest) = appliance_rig();
+    let (ok, v) = tool_result(
+        &a,
+        "inference_snap_build",
+        &json!({"snap": "nemotron-3-nano", "manifest_toml": "not toml [", "client_request_id": "x"}),
+    )
+    .await;
+    assert!(!ok, "{v}");
+    assert_eq!(v["error"]["kind"], "usage");
+    let (ok, v) = tool_result(
+        &a,
+        "inference_snap_status",
+        &json!({"appliance": "x", "manifest_toml": manifest}),
+    )
+    .await;
+    assert!(!ok, "{v}");
+    let (ok, v) = tool_result(
+        &a,
+        "inference_snap_capture",
+        &json!({"appliance": "nemotron", "client_request_id": "c"}),
+    )
+    .await;
+    assert!(!ok, "{v}");
+    assert_eq!(v["error"]["kind"], "usage");
+    let (ok, _) = tool_result(
+        &a,
+        "inference_snap_destroy",
+        &json!({"appliance": "nemotron"}),
+    )
+    .await;
+    assert!(!ok, "client_request_id is required");
+    assert!(h.cloud.mutations().is_empty());
 }

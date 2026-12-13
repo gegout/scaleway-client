@@ -1,0 +1,33 @@
+# Inference snap appliance manifest: SmolLM3 (https://snapcraft.io/smollm3).
+#
+# This snap is not in the inference snaps documentation and is published on
+# the beta channel only. The same build by name:
+#   scaleway-client inference-snap build smollm3 --channel beta --type L4-1-24G
+# or with this manifest:
+#   scaleway-client inference-snap build --manifest appliances/smollm3.toml
+
+[environment]
+name = "smollm3"
+version = "1.0"
+description = "SmolLM3 behind an authenticated OpenAI-compatible endpoint"
+
+[compute]
+zone = "fr-par-2"
+image = "ubuntu_noble_gpu_os_13_nvidia"
+instance_types = ["L4-1-24G", "L40S-1-48G", "H100-1-80G"]
+
+[storage]
+size_gb = 100
+snapshot_name = "smollm3-root-v1"
+protect_snapshot = true
+
+[inference]
+snap = "smollm3"
+# The store offers this snap on the beta channel only.
+channel = "beta"
+# No backend_port: the documentation reserves none for this snap, so the
+# recipe reads the port from the installed snap and leaves it as it is.
+
+[ssh]
+user = "root"
+key_ref = "~/.ssh/id_ed25519"

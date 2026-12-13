@@ -14,6 +14,7 @@ mod skills;
 use clap::{Args, Parser, Subcommand};
 use commands::budget::BudgetCommand;
 use commands::catalog::CatalogCommand;
+use commands::inference::InferenceCommand;
 use commands::resource::ResourceCommand;
 use commands::service::ServiceCommand;
 use commands::supervisor::SupervisorCommand;
@@ -91,6 +92,21 @@ enum Command {
     Catalog {
         #[command(subcommand)]
         command: CatalogCommand,
+    },
+    /// Duration and cost estimates learned from earlier runs: the
+    /// estimates file the client reads before a run and updates after it.
+    Estimates {
+        /// Write the shipped starting values to the estimates file if it
+        /// does not exist yet. Never overwrites.
+        #[arg(long)]
+        init: bool,
+    },
+    /// Inference snap appliances: build a Canonical inference snap into a
+    /// validated snapshot, then deploy it on demand.
+    #[command(name = "inference-snap")]
+    Inference {
+        #[command(subcommand)]
+        command: InferenceCommand,
     },
     /// Catalog services: estimate, deploy, use, suspend, resume, destroy.
     Service {
@@ -620,6 +636,7 @@ async fn dispatch(
                             application: application.clone(),
                             application_version: application_version.clone(),
                             unprotected: *unprotected,
+                            snapshot_name: None,
                         },
                         &rid,
                     )
@@ -710,6 +727,25 @@ async fn dispatch(
             }
         },
         Command::Catalog { command } => commands::catalog::run(&ctx, command).await?,
+        Command::Inference { command } => commands::inference::run(&ctx, command).await?,
+        Command::Estimates { init } => {
+            let location = app.estimates_location();
+            let exists = std::path::Path::new(&location).exists();
+            let book = app.estimate_book().await;
+            if *init && !exists {
+                app.save_estimates(&book).await?;
+            }
+            output::print(
+                &serde_json::json!({
+                    "file": location,
+                    "exists": exists || *init,
+                    "note": "ESTIMATES from earlier runs, excluding tax; not provider-reported billing. \
+                             Read before a run and updated after it. Editable.",
+                    "estimates": book,
+                }),
+                ctx.json,
+            );
+        }
         Command::Service { command } => commands::service::run(&ctx, command).await?,
         Command::Budget { command } => commands::budget::run(&ctx, command).await?,
         Command::Supervisor { command } => commands::supervisor::run(&ctx, command).await?,
