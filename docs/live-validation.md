@@ -271,8 +271,24 @@ same moment disturb each other. Of eight parallel deployments, three
 succeeded; four were refused with "ambiguous ownership" because they saw
 servers of the other processes before those were recorded, and one lost
 its server while booting. Nothing was left behind, and the same
-deployments succeeded one after the other. Until this is fixed, run one
-provisioning command at a time.
+deployments succeeded one after the other.
+
+**Fixed afterwards (13 December 2026) and run live again.** Cause: a
+deployment holds the lease of its own environment only, but before
+provisioning it repaired every unfinished deployment it could see,
+including those another live process was in the middle of (it deleted a
+neighbour's booting server), and it compared the inventory with ownership
+markers read before the neighbours recorded theirs. Now an unfinished
+deployment of another environment is repaired only if that environment's
+lease can be taken; a live holder means it is in progress and it is left
+alone, by a deployment and by the `cleanup` command alike. Markers are read
+after the inventory. Tests `conc_02_*` run six processes at once and fail
+without the fix with the error seen live. Live check after the fix: six
+separate client processes ran `instance create` (`PLAY2-PICO`) at the same
+moment; all six were ready 10 seconds later, each owned by its own
+deployment. Six parallel `env destroy` then removed them; no server,
+volume or IP was left, and `cleanup --dry-run` reported nothing ambiguous
+or unresolved. Cost: a few cents (estimate).
 
 Teardown: `inference-snap destroy --env <name> --delete-snapshot` for both
 appliances destroyed the eight instances (all verified clean), deleted

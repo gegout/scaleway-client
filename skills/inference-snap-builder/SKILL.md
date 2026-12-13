@@ -138,7 +138,7 @@ Deploy and use:
 1. `scaleway_client_inference_snap_status` to find a `validated` appliance.
 2. After approval, `scaleway_client_inference_snap_deploy` with the appliance or snapshot name.
 3. Read `result.access`: `endpoint` (OpenAI-compatible base URL), `model`, `api_key` (send it as the bearer token) and, with HTTPS, `tls_certificate_pem` and `tls_certificate_sha256`. Give these to whoever asked for the appliance, human or agent. This key is the one value the client hands out: pass it on, do not write it to a file, a log, a catalog entry or a commit, and do not switch certificate verification off, trust the returned certificate. With `wait: false`, or to read it again later, call `scaleway_client_inference_snap_status` with `appliance` and `show_api_key: true`. `scaleway-client chat <name>` already uses the key and the certificate.
-4. For several instances of one snapshot, call deploy once per instance with `instance` set to a short label (`1`, `2`, ...). Deploy them one after the other, not in parallel. Each has its own `access`.
+4. For several instances of one snapshot, call deploy once per instance with `instance` set to a short label (`1`, `2`, ...). Each has its own `access`. Instances may be deployed at the same time.
 5. When the work stops, `scaleway_client_inference_snap_destroy`. It destroys every instance. Set `delete_snapshot: true` only when the human asked to delete the snapshot too: that is permanent, and the appliance must then be built again.
 
 Without `delete_snapshot`, the snapshot stays for the next deploy; the key is forgotten, and the next deployment gets a new one.

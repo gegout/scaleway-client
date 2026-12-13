@@ -342,8 +342,9 @@ restore validation is kept as evidence, unvalidated and still protected.
   built on `L4-1-24G`, named with `--type`.
 - **`arm64`** in this workflow. (Hardware fallback ran live: L4 quota,
   then L40S.)
-- **Parallel provisioning from several client processes** disturbs the
-  ownership checks. Run one provisioning command at a time.
+- **Parallel `inference-snap` deployments** since the fix of 13 December
+  2026. The fix was proven live with six parallel `instance create`
+  processes, which use the same provisioning path, not with appliances.
 - **Provider security groups.** The recipe configures `ufw` on the guest.
   The project's default security group let port 443 through; a stricter
   one makes `external_models` fail and say so.

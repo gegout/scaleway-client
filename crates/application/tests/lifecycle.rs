@@ -9,6 +9,7 @@ use scwc_application::ports::*;
 use scwc_application::records::*;
 use scwc_domain::*;
 use scwc_test_support::*;
+use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 
 const L40S1: &str = "L40S-1-48G";
@@ -835,6 +836,155 @@ async fn conc_01_concurrent_processes_cannot_deploy_the_same_environment() {
     // After release, the deployment proceeds.
     lease.release().await.unwrap();
     assert!(deploy(&h, &env).await.is_ok());
+}
+
+/// One more environment like the reference one, under another name.
+async fn register_copy(h: &Harness, name: &str) -> EnvironmentRevision {
+    let mut env = scwc_test_support::nemotron();
+    env.id = EnvironmentId::new(name.to_owned()).unwrap();
+    h.ports.catalog.put_environment(&env).await.unwrap();
+    env
+}
+
+/// The same durable state and the same cloud, seen by another process.
+fn other_process(h: &Harness, holder: &str) -> scwc_application::lifecycle::Lifecycle {
+    let mut ports = h.ports.clone();
+    ports.locks = Arc::new(h.store.inner.with_holder(holder));
+    scwc_application::lifecycle::Lifecycle::new(ports, Timeouts::spec_defaults(), 3600)
+}
+
+#[tokio::test]
+async fn conc_02_unfinished_work_of_another_live_process_is_left_alone() {
+    let h = Harness::new();
+    let env = h.register_nemotron().await;
+    // Environment `nemotron` is mid-provisioning: a server exists and its
+    // attempt never reached Ready. (Built like the restart test: the
+    // attempt is left unfinished with its server.)
+    h.cloud.set_never_running(true);
+    let cloud = h.cloud.clone();
+    let cancel = CancellationToken::new();
+    let trigger = cancel.clone();
+    let watcher = tokio::spawn(async move {
+        while cloud.count(Op::StartServer) == 0 {
+            tokio::task::yield_now().await;
+        }
+        trigger.cancel();
+    });
+    for op in [
+        Op::StopServer,
+        Op::DeleteServer,
+        Op::DeleteVolume,
+        Op::DeleteIp,
+    ] {
+        h.cloud.script(
+            op,
+            None,
+            Effect::Fail(FailureClass::Network, "not yet".into()),
+            u32::MAX,
+        );
+    }
+    let _ = h.lifecycle.deploy(&h.profile, &env, opts(), &cancel).await;
+    watcher.await.unwrap();
+    h.cloud.clear_scripts();
+    h.cloud.set_never_running(false);
+    let in_progress = h.cloud.server_ids();
+    assert_eq!(in_progress.len(), 1);
+
+    // Another live process holds the lease of that environment: it is the
+    // one working on it.
+    let other = h.store.inner.with_holder("otherhost:4242:deadbeef");
+    let key = LeaseKey {
+        profile: h.profile.name.clone(),
+        project: h.profile.project.clone(),
+        environment: env.id.clone(),
+    };
+    let working = other.acquire(&key, 3600).await.unwrap();
+
+    // This process deploys a different environment. It must neither delete
+    // the other process's server nor refuse to provision because of it.
+    let second = register_copy(&h, "second").await;
+    h.cloud.clear_calls();
+    let ready = deploy(&h, &second).await.unwrap();
+    assert_eq!(ready.deployment.state, DeploymentState::Ready);
+    assert_eq!(h.cloud.count(Op::DeleteServer), 0);
+    assert_eq!(h.cloud.count(Op::StopServer), 0);
+    assert!(h.cloud.server_ids().contains(&in_progress[0]));
+    assert_eq!(h.cloud.server_ids().len(), 2);
+    // The explicit cleanup command leaves it alone too, and says why.
+    let report = h
+        .lifecycle
+        .reconcile(&h.scope(), ReconcileMode::Repair)
+        .await
+        .unwrap();
+    assert!(!report.blocks_provisioning(), "{report:?}");
+    assert!(report.cleaned.is_empty());
+    assert!(
+        report
+            .notes
+            .iter()
+            .any(|n| n.contains("in progress in another process")),
+        "{:?}",
+        report.notes
+    );
+    assert_eq!(h.cloud.server_ids().len(), 2);
+
+    // Once nobody holds the lease, the same unfinished attempt is what it
+    // looks like, a leftover, and it is cleaned.
+    working.release().await.unwrap();
+    let report = h
+        .lifecycle
+        .reconcile(&h.scope(), ReconcileMode::Repair)
+        .await
+        .unwrap();
+    assert_eq!(report.cleaned.len(), 1, "{report:?}");
+    assert_eq!(h.cloud.server_ids().len(), 1);
+    assert!(!h.cloud.server_ids().contains(&in_progress[0]));
+    // The lease borrowed for the repair was given back.
+    assert!(deploy(&h, &env).await.is_ok());
+}
+
+#[tokio::test]
+async fn conc_02_several_processes_provision_different_environments_at_the_same_time() {
+    let h = Harness::new();
+    let mut runs = Vec::new();
+    for i in 0..6 {
+        let env = register_copy(&h, &format!("parallel-{i}")).await;
+        let lifecycle = other_process(&h, &format!("host-{i}:{}:cafe", 1000 + i));
+        let profile = h.profile.clone();
+        runs.push(tokio::spawn(async move {
+            lifecycle
+                .deploy(&profile, &env, opts(), &CancellationToken::new())
+                .await
+        }));
+    }
+    let mut ready = 0;
+    for run in runs {
+        match run.await.unwrap() {
+            Ok(DeployOutcome::Ready { deployment }) => {
+                assert_eq!(deployment.deployment.state, DeploymentState::Ready);
+                ready += 1;
+            }
+            Ok(DeployOutcome::Plan { .. }) => panic!("plan"),
+            Err(e) => panic!("a parallel deployment failed: {e:?}"),
+        }
+    }
+    assert_eq!(ready, 6);
+    // Six servers, none deleted by a neighbour, nothing left unfinished.
+    assert_eq!(h.cloud.server_ids().len(), 6);
+    assert_eq!(h.cloud.count(Op::DeleteServer), 0);
+    let s = states(&h).await;
+    assert_eq!(s.len(), 6);
+    assert!(
+        s.iter().all(|state| *state == DeploymentState::Ready),
+        "{s:?}"
+    );
+    let report = h
+        .lifecycle
+        .reconcile(&h.scope(), ReconcileMode::Repair)
+        .await
+        .unwrap();
+    assert!(!report.blocks_provisioning(), "{report:?}");
+    assert_eq!(report.ready.len(), 6);
 }
 
 #[tokio::test]

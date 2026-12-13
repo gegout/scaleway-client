@@ -5,6 +5,13 @@
 //! a formerly `Ready` runtime found stopped without touching it (OD-6), and
 //! flags marked resources that have no local record. It never adopts a
 //! resource.
+//!
+//! Several client processes may provision at the same time, each under
+//! the lease of its own environment. An unfinished deployment is therefore
+//! not proof of a crash: it may be another process at work. Before it
+//! repairs a deployment of an environment whose lease the caller does not
+//! hold, reconciliation takes that lease. If a live holder has it, the
+//! deployment is in progress elsewhere and is left alone, entirely.
 
 use super::cleanup::{CleanupReport, RemainingResource};
 use super::deploy::store_error;
@@ -72,10 +79,45 @@ impl ReconcileReport {
 }
 
 impl Lifecycle {
+    /// Reconcile without holding any environment lease (the `cleanup`
+    /// command, read-only observation).
     pub async fn reconcile(
         &self,
         scope: &Scope,
         mode: ReconcileMode,
+    ) -> AppResult<ReconcileReport> {
+        self.reconcile_holding(scope, mode, None).await
+    }
+
+    /// Every ownership marker of every recorded attempt.
+    async fn known_markers(&self) -> AppResult<Vec<OwnershipMarker>> {
+        let mut markers = Vec::new();
+        for deployment in self
+            .ports
+            .catalog
+            .list_deployments()
+            .await
+            .map_err(store_error)?
+        {
+            let attempts = self
+                .ports
+                .catalog
+                .list_attempts(&deployment.id)
+                .await
+                .map_err(store_error)?;
+            markers.extend(attempts.iter().map(|a| a.marker()));
+        }
+        Ok(markers)
+    }
+
+    /// Reconcile while holding the lease of `held` (the environment the
+    /// caller is about to deploy). Unfinished deployments of any other
+    /// environment are repaired only if their lease can be taken.
+    pub async fn reconcile_holding(
+        &self,
+        scope: &Scope,
+        mode: ReconcileMode,
+        held: Option<&EnvironmentId>,
     ) -> AppResult<ReconcileReport> {
         let ports = &self.ports;
         let mut report = ReconcileReport::default();
@@ -111,6 +153,42 @@ impl Lifecycle {
                 ..scope.clone()
             };
 
+            // Unfinished work of an environment whose lease the caller does
+            // not hold: a crash, or another process at work right now. Only
+            // the lease tells them apart.
+            let unfinished = deployment.state != DeploymentState::Closed
+                && (attempts.is_empty() || attempts.iter().any(|a| a.state.needs_cleanup()));
+            let mut borrowed: Option<Box<dyn Lease>> = None;
+            if mode == ReconcileMode::Repair && unfinished && held != Some(&deployment.environment)
+            {
+                let key = LeaseKey {
+                    profile: deployment.profile.clone(),
+                    project: deployment.project.clone(),
+                    environment: deployment.environment.clone(),
+                };
+                match ports.locks.acquire(&key, self.lease_ttl_secs).await {
+                    Ok(lease) => borrowed = Some(lease),
+                    Err(LockError::Busy { holder, .. }) => {
+                        report.notes.push(format!(
+                            "deployment {} of environment {} is in progress in another process \
+                             ({holder}); it is left alone",
+                            deployment.id, deployment.environment
+                        ));
+                        continue;
+                    }
+                    Err(e) => {
+                        // Whether someone works on it is unknown: do not
+                        // touch it, and do not provision next to it.
+                        report.ambiguous.push(format!(
+                            "deployment {} of environment {} is unfinished and its lease could \
+                             not be checked ({e}); it is not touched",
+                            deployment.id, deployment.environment
+                        ));
+                        continue;
+                    }
+                }
+            }
+
             if attempts.is_empty()
                 && deployment.state != DeploymentState::Closed
                 && mode == ReconcileMode::Repair
@@ -123,11 +201,15 @@ impl Lifecycle {
                 deployment.updated_at = now;
                 deployment.failure_message =
                     Some("interrupted before the first attempt".to_owned());
-                ports
+                let updated = ports
                     .catalog
                     .update_deployment(&deployment)
                     .await
-                    .map_err(store_error)?;
+                    .map_err(store_error);
+                if let Some(lease) = borrowed.take() {
+                    let _ = lease.release().await;
+                }
+                updated?;
                 continue;
             }
 
@@ -143,14 +225,22 @@ impl Lifecycle {
                                 .to_owned(),
                         }),
                         ReconcileMode::Repair => {
-                            let env = ports
+                            let env = match ports
                                 .catalog
                                 .get_environment_revision(
                                     &deployment.environment,
                                     deployment.revision,
                                 )
                                 .await
-                                .map_err(store_error)?;
+                            {
+                                Ok(env) => env,
+                                Err(e) => {
+                                    if let Some(lease) = borrowed.take() {
+                                        let _ = lease.release().await;
+                                    }
+                                    return Err(store_error(e));
+                                }
+                            };
                             self.progress(
                                 "reconcile",
                                 format!(
@@ -211,17 +301,31 @@ impl Lifecycle {
                     report.ready.push(obs);
                 }
             }
+            if let Some(lease) = borrowed.take() {
+                let _ = lease.release().await;
+            }
         }
 
         // Inventory scan for marked resources without a local record. A
         // missing local database never proves that nothing exists (CONC-01).
+        let mut scan_errors = Vec::new();
+        // Inventory is read first and the markers after it. An attempt is
+        // recorded before its first resource is created, so every resource
+        // in this inventory that belongs to a recorded attempt (of this
+        // process or of another one working right now) has its marker in
+        // a list read afterwards. Reading the markers first would make a
+        // resource created in between look like an orphan.
+        let servers = ports.inventory.list_servers(scope).await;
+        let ips = ports.inventory.list_ips(scope).await;
+        let volumes = ports.inventory.list_volumes(scope).await;
+        drop(markers);
+        let markers = self.known_markers().await?;
         let known = |name: Option<&str>, tags: &[String]| {
             markers
                 .iter()
                 .any(|m| m.evidence(name, tags) == MarkerEvidence::Match)
         };
-        let mut scan_errors = Vec::new();
-        match ports.inventory.list_servers(scope).await {
+        match servers {
             Ok(servers) => {
                 for s in servers {
                     if OwnershipMarker::looks_like_ours(Some(&s.name), &s.tags)
@@ -237,7 +341,7 @@ impl Lifecycle {
             }
             Err(e) => scan_errors.push(format!("servers: {e}")),
         }
-        match ports.inventory.list_ips(scope).await {
+        match ips {
             Ok(ips) => {
                 for ip in ips {
                     if OwnershipMarker::looks_like_ours(None, &ip.tags) && !known(None, &ip.tags) {
@@ -251,7 +355,7 @@ impl Lifecycle {
             }
             Err(e) => scan_errors.push(format!("ips: {e}")),
         }
-        match ports.inventory.list_volumes(scope).await {
+        match volumes {
             Ok(volumes) => {
                 for v in volumes {
                     if OwnershipMarker::looks_like_ours(Some(&v.name), &v.tags)

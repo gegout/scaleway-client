@@ -427,7 +427,10 @@ impl Lifecycle {
         } else {
             ReconcileMode::Repair
         };
-        let reconcile = self.reconcile(scope, mode).await?;
+        // The caller holds the lease of this environment only. Unfinished
+        // work of other environments is repaired only when their lease is
+        // free; a live holder means another process is provisioning.
+        let reconcile = self.reconcile_holding(scope, mode, Some(&env.id)).await?;
 
         let mut pre = self.preflight(scope, env, &caps, reconcile).await;
         let label_volumes = caps.supports(LogicalOp::VolumeLabel);

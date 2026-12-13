@@ -142,6 +142,13 @@ on this machine with `estimates --init`. No cloud call. Also on that day:
 the SmolLM3 snapshot was deleted at the owner's request; `fr-par-2` is
 empty.
 
+Parallel provisioning (13 December 2026). Fixed the defect found in the
+eight-instance test: reconciliation before a deployment no longer repairs
+unfinished work of an environment whose lease a live process holds, and
+reads ownership markers after the inventory. Tested with fakes
+(`conc_02_*`) and live: six parallel `instance create` processes, then six
+parallel destroys, nothing left.
+
 ## Phases
 
 | # | Phase | Status |
