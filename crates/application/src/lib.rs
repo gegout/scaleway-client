@@ -2,7 +2,9 @@
 //! and compensation (spec 2.1). No HTTP, SSH or SQL details live here.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
+pub mod anbox;
 pub mod app;
+pub mod app_anbox;
 pub mod app_budget;
 pub mod app_inference;
 pub mod app_services;

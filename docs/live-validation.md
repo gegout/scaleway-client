@@ -350,3 +350,113 @@ not yet added to that list.
 Cost of this section, estimated from run times: about 30 minutes of L4,
 8 minutes of L40S and 6 minutes of H100, roughly 0.9 EUR.
 
+## 9. Anbox on ARM for testing APKs, Galaxy S22 Ultra profile (13 December 2026)
+
+> The catalog service `anbox-s22-ultra` described in this section was
+> removed on 13 December 2026 in favour of the `anbox` command (section 10).
+> The section is kept as the record of what ran.
+
+Authorized by the owner. Catalog service `anbox-s22-ultra` on
+`STANDARD2-A4C-16G` (ARM) in `fr-par-2`, Ubuntu 24.04, Anbox Cloud
+Appliance 1.31.0, image `jammy:android15:arm64`.
+
+| Check | Result |
+|---|---|
+| Deploy from the catalog manifests, twice, on fresh instances | Ready in 13.5 and 9 minutes; the built-in Hello World self-check passed |
+| Device as seen by Android | ABIs `arm64-v8a,armeabi-v7a,armeabi`; 1440 x 3088 at 600 dpi; Android 15 (API 35) |
+| Third-party APK with native ARM code (Termux 0.118.3 from F-Droid) | Installed, started, `uname -m` typed into it answered `aarch64` (seen on the screenshot) |
+| APK uploaded from this machine (F-Droid client 2.0.3) | `apk-test run`: verdict `ok`; screenshot downloaded, 1440 x 3088 |
+| Suspend and resume | Works; resume in 1 minute 42 seconds; same Android instance, installed apps kept |
+| Dashboard | Answers HTTP 200 on port 443. No browser session was opened: the live view is not tested |
+
+Snapshot path, tried and not shipped: a copy restored from a snapshot of
+an installed appliance keeps the original's `listen_address`; its services
+do not start, `init --force` fails on it, and only a loopback alias of the
+old address revives them, without a reachable dashboard. The service
+therefore installs on each deployment (`docs/anbox-appliance.md`).
+
+Defects found and fixed in the helper `apk-test`: after a restart it
+started Android before LXD was back (AMS shows a stale "online" for a
+second), which left the instance in an error state; the start then blocked
+for five minutes; and an errored instance was recreated, losing the
+installed apps. It now waits for a node status that holds, bounds the
+start, and restarts an errored instance as it is.
+
+Teardown: every instance was detached from Ubuntu Pro and destroyed; the
+experimental snapshot was deleted. Nothing remains in `fr-par-2`. Cost,
+estimated from run times: about 1 hour 45 minutes of `STANDARD2-A4C-16G`
+at 0.117 EUR per hour, roughly 0.25 EUR.
+
+
+## 10. `anbox` command: one-command APK runs on a restorable appliance (13 December 2026)
+
+Run with the release binary on real Scaleway, `fr-par-2`, `BASIC2-A8C-16G`
+(discovered as the cheapest ARM64 type with 8 vCPUs and 16 GB, 0.1034 EUR
+per hour), Ubuntu 24.04, Anbox Cloud Appliance 1.31.0, image
+`jammy:android15:arm64`. Sample APK: the F-Droid client (versions 2.0.2
+and 2.0.3). Details of the design: `docs/anbox.md`.
+
+| Check | Result |
+|---|---|
+| `anbox prepare --dry-run` | Four ARM64 candidates with prices, nothing created |
+| `anbox run fdroid.apk` with no appliance | Prepared (build, 14 checks, snapshot, restore on another instance, 14 checks), then ran the APK: 14 min in total. Prepare 427 s, restore 113 s |
+| APK inspection | package, version 2.0.3, runs as arm64-v8a, compatible |
+| Android display | 1080x2316 at 450 dpi, 30 fps |
+| Browser stream | Headless Chromium 159 on a separate instance opened the link: events `page`, `ready`, `frames` (11 frames decoded) |
+| `anbox adb` | `getprop ro.product.cpu.abi` = arm64-v8a; `wm size` = 1080x2316 |
+| `anbox logs` | 217 lines |
+| `anbox screenshot` | PNG, 1080 x 2316, downloaded |
+| Other version, clean state | 2.0.2 installed as a new application version: 257 s |
+| `--keep-state` replacement | 2.0.3 over 2.0.2 in 18 s; a file written before was still there |
+| Clean run again | Application version 2; the file was gone: 269 s |
+| `anbox stop` | Runtime destroyed in about 1 min, snapshot kept |
+| `anbox run` from the snapshot | Restored in 105 s on a new instance; stream verified again |
+| Stream after a public address change | Second restore (104 s) came up on another address (the old one was held by other instances on purpose); stream verified: `page`, `ready`, `frames` |
+| Failure recovery | First attempt: the restored copy failed one validation check; both runtimes were destroyed automatically, the snapshot stayed `captured` and was not used; `anbox destroy --delete-artifact` removed it |
+
+Defects found and fixed during these runs:
+
+- The server-type listing of `scw` names the core count `cpu`, not
+  `ncpus`; no ARM type was found at first.
+- The binder check read `/proc/filesystems` before the module was loaded
+  (it loads on demand after a boot), which failed the first restore proof.
+
+Not covered: a browser other than headless Chromium; a human touching the
+stream (frames were decoded, input was not exercised); zone fallback and
+hardware fallback (the first type was in stock every time); the idle and
+session limits enforced by a real supervisor (covered with fakes); the MCP
+tools against the real cloud (same facade as the CLI); `profile --from-adb`
+with a physical phone; `.apks`/`.xapk` containers and split APKs (fakes
+only).
+
+### First use by a person, and the relay defect
+
+The owner ran `anbox run` on an APK of their own (a 14 MB app with no
+native code, requires GPS: reported as a warning) and opened the link from
+a phone. The stream failed twice with "failed to establish a WebRTC
+connection via ICE". Cause: a browser behind a NAT gets its video only
+through the appliance's TURN relay, and the firewall rules published 100
+of the relay's 1,000 ports (coturn uses 60000-61000) and kept the Android
+container from reaching the relay by the public address. The cloud test
+browser had a direct path and never used the relay.
+
+Fixed in the guest helper (rules for 5349 and 60000-61000/udp, container
+bridge included). After the fix on the running appliance the owner's
+phone connected and the app was usable by touch.
+
+The snapshot was then rebuilt with the fix and with the native display as
+the default (1440 x 3088, density 600):
+
+| Check | Result |
+|---|---|
+| `anbox destroy --delete-artifact` | Old snapshot deleted |
+| `anbox run` with no appliance | 19.5 min in total; prepare 815 s (the earlier run took 427 s), restore proof 120 s, 14 checks passed |
+| Firewall rules on the restored copy | 5349 and 60000-61000, container bridge included |
+| Screenshot | 1440 x 3088 |
+| Browser with all UDP blocked except the TURN port | `page`, `ready`, `frames` |
+
+After the session: no server, IP or volume. One snapshot is kept on
+purpose, `anbox-arm64-1797188806` (it replaces `anbox-arm64-1797182522`) (100 GB, about 0.12 EUR per day, an
+estimate). Estimated compute cost of this section: about 0.5 EUR
+(roughly four hours of the ARM instance and short helper instances);
+not yet provider-reported.

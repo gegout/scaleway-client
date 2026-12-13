@@ -163,6 +163,28 @@ with the endpoint. See `docs/inference-appliance.md`.
 MCP: `inference_snap_status`, `inference_snap_build`, `inference_snap_validate`,
 `inference_snap_capture`, `inference_snap_deploy`, `inference_snap_destroy`.
 
+## anbox
+
+An on-demand ARM64 Android test environment. Full description:
+`docs/anbox.md`.
+
+| Command | Purpose |
+|---|---|
+| `anbox prepare [--dry-run] [--keep-runtime]` | Build the reusable appliance and prove its snapshot. Billable |
+| `anbox run <apk>... [--keep-state] [--open]` | Restore or reuse the appliance, install the APK, print a browser link. Billable |
+| `anbox status` | Artifact, runtime, Android instance, estimated cost, shutdown time |
+| `anbox open [--browser]` | A new browser link |
+| `anbox logs [--package P]` | Logcat of the app |
+| `anbox adb -- <args>` | One adb command on the Android instance |
+| `anbox screenshot [--output F]` | Download a screenshot |
+| `anbox stop` | Destroy the runtime, keep the snapshot |
+| `anbox destroy [--delete-artifact]` | Destroy the runtimes; with the flag, the snapshot too |
+| `anbox profile [--from-adb]` | Show the device profile or read one from a phone |
+
+`prepare` and `run` take `--zone`, `--type`, `--ssh-key` and `--config`.
+Optional configuration: `~/.config/scaleway-client/anbox.toml`
+(`config/anbox.example.toml`).
+
 ## estimates
 
 | Command | Effect | Notes |
@@ -280,7 +302,7 @@ scaleway-client mcp serve          # stdio, no network listener
 scaleway-client mcp list-tools     # the contracts below, as JSON
 ```
 
-50 tools, all named `scaleway_client_<name>`, with strict input schemas
+55 tools, all named `scaleway_client_<name>`, with strict input schemas
 (`additionalProperties: false`, required fields, closed enums). A result is
 `structuredContent` plus the same JSON as text:
 

@@ -982,6 +982,150 @@ pub const TOOLS: &[ToolDef] = &[
         ],
     },
     ToolDef {
+        name: "anbox_status",
+        effect: Effect::ReadOnly,
+        summary: "The on-demand ARM64 Android test environment (an Anbox Cloud Appliance with the device profile of a Samsung Galaxy S22 Ultra). Without arguments: the appliance (artifact and its validation, running runtime, Android instance, package, cost so far as an ESTIMATE, when it will be shut down). With plan=true: the zone and the ARM64 instance types that would be used, discovered from the provider with prices, and the estimated duration and cost of preparing it; nothing is created. With profile=true: the device profile and what it does NOT reproduce (stock Android, software rendering, no Google Play services, no sensors).",
+        params: &[
+            (
+                "plan",
+                "boolean",
+                false,
+                "Return what anbox_prepare would do. Read only.",
+            ),
+            (
+                "profile",
+                "boolean",
+                false,
+                "Return the device profile and its limits.",
+            ),
+            (
+                "zones",
+                "string_array",
+                false,
+                "With plan: zones in order of preference. The profile's zone when absent.",
+            ),
+            (
+                "instance_types",
+                "string_array",
+                false,
+                "With plan: ARM64 instance types in order. Discovered, cheapest first, when absent.",
+            ),
+        ],
+    },
+    ToolDef {
+        name: "anbox_prepare",
+        effect: Effect::Billable,
+        summary: "BILLABLE. Build the reusable Anbox appliance once: provision the cheapest ARM64 instance that fits (8 vCPUs, 16 GB by default), install Ubuntu Pro and the Anbox Cloud Appliance on Ubuntu 24.04, download the Android image, validate (ARM64, binder, storage, network, streaming gateway, private management ports), snapshot, restore the snapshot on another instance and validate again. Only then is the artifact reusable. Takes about 20 minutes: use wait=false. Temporary instances are destroyed; the snapshot bills as storage.",
+        params: &[
+            (
+                "appliance",
+                "string",
+                true,
+                "The appliance to build. Always \"anbox-arm64\".",
+            ),
+            (
+                "zones",
+                "string_array",
+                false,
+                "Zones in order of preference. The profile's zone when absent.",
+            ),
+            (
+                "instance_types",
+                "string_array",
+                false,
+                "ARM64 instance types in order. Discovered, cheapest first, when absent.",
+            ),
+            (
+                "keep_runtime",
+                "boolean",
+                false,
+                "Keep the restored instance running as the appliance (it keeps billing).",
+            ),
+            WAIT,
+            REQUEST_ID,
+        ],
+    },
+    ToolDef {
+        name: "anbox_run",
+        effect: Effect::Billable,
+        summary: "BILLABLE. Run an Android APK on the Anbox appliance: restore the appliance from its snapshot (or reuse the running one; prepare it first when none exists), check the APK (ARM ABIs, Android version, Google Play services, hardware it needs), install it as an Anbox application, launch an Android instance with the device profile and return link: a browser URL to see and touch the app. The link holds a token that expires; give it to whoever asked and do not store it. The appliance bills until anbox_destroy.",
+        params: &[
+            (
+                "apk",
+                "string_array",
+                true,
+                "Local paths: one .apk, several split .apk files, or one .apks/.xapk container.",
+            ),
+            (
+                "keep_state",
+                "boolean",
+                false,
+                "Keep the Android instance and its data and replace the APK in it. Default: a clean application state.",
+            ),
+            (
+                "zones",
+                "string_array",
+                false,
+                "Only when the appliance must be prepared: zones in order of preference.",
+            ),
+            (
+                "instance_types",
+                "string_array",
+                false,
+                "Only when the appliance must be prepared: ARM64 instance types in order.",
+            ),
+            WAIT,
+            REQUEST_ID,
+        ],
+    },
+    ToolDef {
+        name: "anbox_session",
+        effect: Effect::GuestWrite,
+        summary: "Guest write. Use the running Android instance of the Anbox appliance. action=link: a new browser link (it holds a token that expires). action=logs: logcat of the app of the last run. action=screenshot: take a screenshot and save it to the local path in output. action=adb: run one adb command (argv in adb_args, for example [\"shell\",\"pm\",\"list\",\"packages\"]); ADB is bridged on the appliance and is never exposed.",
+        params: &[
+            ("action", "string", true, "link, logs, screenshot or adb."),
+            (
+                "package",
+                "string",
+                false,
+                "With logs: another package than the one of the last run.",
+            ),
+            (
+                "output",
+                "string",
+                false,
+                "With screenshot: local file to write. Default: anbox-screenshot.png in the working directory.",
+            ),
+            (
+                "adb_args",
+                "string_array",
+                false,
+                "With adb: the arguments of the adb command.",
+            ),
+        ],
+    },
+    ToolDef {
+        name: "anbox_destroy",
+        effect: Effect::Destructive,
+        summary: "DESTRUCTIVE. Destroy the running Anbox appliance (instance, IP, volume) with verified cleanup. The reusable snapshot is kept unless delete_artifact is true, so the next anbox_run starts in a few minutes. With delete_artifact=true the snapshot is deleted PERMANENTLY and nothing of the appliance bills any more.",
+        params: &[
+            (
+                "appliance",
+                "string",
+                true,
+                "The appliance. Always \"anbox-arm64\".",
+            ),
+            (
+                "delete_artifact",
+                "boolean",
+                false,
+                "Also delete the snapshot, permanently. Only on the owner's explicit request.",
+            ),
+            WAIT,
+            REQUEST_ID,
+        ],
+    },
+    ToolDef {
         name: "budget_status",
         effect: Effect::ReadOnly,
         summary: "Budgets against usage, per scope and window, with three separate figures (provider-reported, ESTIMATED, projected), the notifications of the supervisor, and whether the supervisor is running. A budget is a control loop, not a guarantee: billing is delayed, storage and IPs bill while compute is stopped, and enforcement works only while the supervisor runs.",
@@ -1391,6 +1535,8 @@ async fn dispatch(ctx: &Context, app: &App, tool: &ToolDef, args: &Value) -> App
     let name = tool.name;
     if name.starts_with("service_") {
         Box::pin(service_tools(app, name, args)).await
+    } else if name.starts_with("anbox_") {
+        Box::pin(anbox_tools(app, name, args)).await
     } else if name.starts_with("inference_") {
         Box::pin(inference_tools(app, name, args)).await
     } else if name.starts_with("catalog_") || name.starts_with("artifact_") {
@@ -1408,6 +1554,100 @@ async fn dispatch(ctx: &Context, app: &App, tool: &ToolDef, args: &Value) -> App
         Box::pin(control_tools(ctx, app, name, args)).await
     } else {
         Box::pin(environment_tools(app, name, args)).await
+    }
+}
+
+fn anbox_overrides(args: &Value) -> crate::anbox_io::AnboxOverrides {
+    crate::anbox_io::AnboxOverrides {
+        config: None,
+        zones: strings(args, "zones"),
+        instance_types: strings(args, "instance_types"),
+        ssh_key: None,
+    }
+}
+
+fn anbox_named(args: &Value) -> AppResult<()> {
+    match req(args, "appliance")? {
+        scwc_application::anbox::ARTIFACT => Ok(()),
+        other => Err(AppError::usage(format!(
+            "there is one Anbox appliance, {:?}; {:?} is not it",
+            scwc_application::anbox::ARTIFACT,
+            sanitize(other)
+        ))),
+    }
+}
+
+/// The on-demand Android test environment.
+async fn anbox_tools(app: &App, name: &str, args: &Value) -> AppResult<Value> {
+    use scwc_application::app_anbox::{AnboxPrepareOptions, AnboxRunOptions};
+    match name {
+        "anbox_status" => {
+            if b(args, "plan") {
+                let (profile, settings) = crate::anbox_io::load(&anbox_overrides(args))?;
+                out(app.anbox_plan(&profile, &settings).await?)
+            } else if b(args, "profile") {
+                let (profile, _) = crate::anbox_io::parse_config("", "defaults")?;
+                out(profile)
+            } else {
+                out(app.anbox_status().await?)
+            }
+        }
+        "anbox_prepare" => {
+            anbox_named(args)?;
+            let (profile, settings) = crate::anbox_io::load(&anbox_overrides(args))?;
+            out(app
+                .anbox_prepare(
+                    &profile,
+                    &settings,
+                    AnboxPrepareOptions {
+                        keep_runtime: b(args, "keep_runtime"),
+                        skip_restore_validation: false,
+                    },
+                    req(args, "client_request_id")?,
+                )
+                .await?)
+        }
+        "anbox_run" => {
+            let paths = strings(args, "apk");
+            let inputs = paths
+                .iter()
+                .map(|p| crate::anbox_io::apk_input(std::path::Path::new(p)))
+                .collect::<AppResult<Vec<_>>>()?;
+            let (profile, settings) = crate::anbox_io::load(&anbox_overrides(args))?;
+            out(app
+                .anbox_run(
+                    &inputs,
+                    AnboxRunOptions {
+                        keep_state: b(args, "keep_state"),
+                    },
+                    &profile,
+                    &settings,
+                    req(args, "client_request_id")?,
+                )
+                .await?)
+        }
+        "anbox_session" => match req(args, "action")? {
+            "link" => out(app.anbox_open().await?),
+            "logs" => out(app.anbox_logs(s(args, "package")).await?),
+            "adb" => out(app.anbox_adb(&strings(args, "adb_args")).await?),
+            "screenshot" => {
+                let file = std::path::absolute(s(args, "output").unwrap_or("anbox-screenshot.png"))
+                    .map_err(|e| AppError::usage(format!("output: {e}")))?;
+                let bytes = app.anbox_screenshot(&file).await?;
+                Ok(json!({"file": file.display().to_string(), "bytes": bytes}))
+            }
+            other => Err(AppError::usage(format!(
+                "action is link, logs, screenshot or adb, not {:?}",
+                sanitize(other)
+            ))),
+        },
+        "anbox_destroy" => {
+            anbox_named(args)?;
+            out(app
+                .anbox_destroy(b(args, "delete_artifact"), req(args, "client_request_id")?)
+                .await?)
+        }
+        other => Err(no_handler(other)),
     }
 }
 

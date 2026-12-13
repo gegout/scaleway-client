@@ -93,6 +93,13 @@ enum Command {
         #[command(subcommand)]
         command: CatalogCommand,
     },
+    /// On-demand ARM64 Android test environment (Anbox Cloud Appliance):
+    /// `anbox run my-app.apk` restores the appliance, installs the APK and
+    /// prints a browser link.
+    Anbox {
+        #[command(subcommand)]
+        command: commands::anbox::AnboxCommand,
+    },
     /// Duration and cost estimates learned from earlier runs: the
     /// estimates file the client reads before a run and updates after it.
     Estimates {
@@ -728,6 +735,7 @@ async fn dispatch(
         },
         Command::Catalog { command } => commands::catalog::run(&ctx, command).await?,
         Command::Inference { command } => commands::inference::run(&ctx, command).await?,
+        Command::Anbox { command } => commands::anbox::run(&ctx, command).await?,
         Command::Estimates { init } => {
             let location = app.estimates_location();
             let exists = std::path::Path::new(&location).exists();

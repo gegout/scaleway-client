@@ -395,6 +395,29 @@ pub trait CloudInventory: Send + Sync {
         scope: &Scope,
         types: &[CommercialType],
     ) -> Result<BTreeMap<CommercialType, ProductInfo>, CloudError>;
+
+    /// Every server type the zone of `scope` offers, with its size. Used
+    /// to choose hardware by requirement instead of by name.
+    async fn product_catalog(&self, scope: &Scope) -> Result<Vec<ProductSpec>, CloudError> {
+        let _ = scope;
+        Err(CloudError::contract(
+            "this provider adapter cannot list server types",
+        ))
+    }
+}
+
+/// One server type as the provider lists it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProductSpec {
+    pub commercial_type: CommercialType,
+    /// As the provider spells it: `arm64`, `x64`, `x86_64`.
+    pub architecture: Option<String>,
+    pub vcpus: Option<u32>,
+    pub ram_bytes: Option<u64>,
+    pub gpu_count: Option<u32>,
+    pub availability: Availability,
+    /// Verified rate from provider metadata, when exposed.
+    pub hourly_rate: Option<Money>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

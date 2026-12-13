@@ -37,6 +37,7 @@ Version 2 added no crate. Where its subsystems live:
 | Supervisor | — | `supervisor.rs` (`Supervisor`) | `cli/src/commands/supervisor.rs` (systemd unit) |
 | Upstream delegation | — | `delegate.rs` (`Delegation`, `MutationGate`), `gate.rs` (`BudgetGate`) | `adapters-scaleway/src/adapter.rs` (`UpstreamGateway`) |
 | Agent integration | — | — | `cli/src/agents.rs` |
+| Android test environment (Anbox) | — | `anbox.rs` (device profile, hardware selection, APK pre-check, record), `app_anbox.rs` (facade) | `scwc-installers` (`anbox_arm64.rs`, guest helper `anbox_arm64/scwc-anbox.sh`, viewer), `mcp-server/src/anbox_io.rs` (config file, ZIP entries), `cli/src/commands/anbox.rs` |
 | Inference snap appliance builder | — | `inference_build.rs` (manifest, record, `Lifecycle::validate_appliance`), `inference_snaps.rs` (documented snaps and ports), `app_inference.rs` (facade) | `scwc-installers` (`inference_appliance.rs`), `cli/src/commands/inference.rs` |
 
 The application crate may not parse TOML or read files: that is why
@@ -60,9 +61,10 @@ Never edit a shipped migration; add a new one. See `docs/architecture.md`.
 
 Version 2 also changed three spec rules:
 
-- **MCP surface (MCP-02/03).** The local server has 50 tools: the 22 of the
+- **MCP surface (MCP-02/03).** The local server has 55 tools: the 22 of the
   spec, the 22 of design v2 section 9 and the 6 `inference_snap_*` tools of the
-  appliance builder (`docs/inference-appliance.md`). Add a tool only with its facade
+  appliance builder (`docs/inference-appliance.md`) and the 5 `anbox_*`
+  tools of the Android test environment (`docs/anbox.md`). Add a tool only with its facade
   method, its strict schema and a parity test.
 - **Guest commands.** They run only on the guest of a deployment this
   client owns (`Services::ready_target`, `Lifecycle::exec`). Nothing a
@@ -125,6 +127,16 @@ How the code keeps them:
   record durations after it. They never gate a run, never replace the
   budget engine, and are always labelled as estimates (INV-8). Only a
   successful run that really ran is a sample.
+- **The Anbox appliance listens on a stable private address.** Every
+  Anbox service binds `10.171.171.1` on a dummy interface (given to
+  `init --preseed`); only HTTPS 443 and the WebRTC ports are published,
+  by address-agnostic nftables rules. That is what makes its snapshot
+  restorable on another machine, and what keeps AMS, NATS, the gateway,
+  LXD and ADB off the public address. Do not initialise it on the public
+  address, and do not publish another port.
+- **A browser link is a secret that is handed out, like a generated API
+  key.** `App::anbox_open` builds it after the operation result was
+  stored; it is in no record, journal or log.
 - **Secrets travel by reference.** Manifests, requests, documents and audit
   entries hold `file:` or `keyring:` references. Values are resolved at run
   time and reach the guest in a file of mode 0600, never on a command line.
@@ -138,7 +150,7 @@ How the code keeps them:
 | Build, test, run with fakes | Allowed |
 | `scw version`, `scw mcp server list-tools`, `list-resources` without credentials | Allowed if `scw` is installed |
 | Read-only Scaleway calls through a `read-only=true` session and an owner-configured profile | Allowed; log each call family in `docs/progress.md` |
-| Creating, changing or deleting cloud resources (including `service deploy`, `resume`, `suspend`, `destroy`, `artifact build`, `inference-snap build`, `capture`, `deploy`, `destroy`, `resource manage`, a real supervisor tick); SSH to guests; paid inference | Not allowed without separate, explicit owner approval, per session |
+| Creating, changing or deleting cloud resources (including `service deploy`, `resume`, `suspend`, `destroy`, `artifact build`, `inference-snap build`, `capture`, `deploy`, `destroy`, `anbox prepare`, `run`, `stop`, `destroy`, `resource manage`, a real supervisor tick); SSH to guests; paid inference | Not allowed without separate, explicit owner approval, per session |
 | `git push`, publishing, adding remotes | Not allowed without approval |
 | Installing skills into an agent directory; `agent install`; `supervisor install` | Only on request |
 | Writing `~/.config/scw`, `scw init`, `scw config set`; writing `~/.claude.json` | Never |

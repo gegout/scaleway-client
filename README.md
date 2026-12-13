@@ -267,6 +267,21 @@ Three things worth knowing before you use them:
   `anbox-hello` instance, run
   `scaleway-client service exec <instance> --sudo -- pro detach --assume-yes`.
 
+### Run an APK with one command
+
+```
+scaleway-client anbox run my-app.apk
+```
+
+This restores an Anbox Cloud Appliance from its snapshot on the cheapest
+ARM64 instance that fits (about two minutes; the first time it is built
+and proven, about seven more), installs the APK on Android 15 with the
+display of a Galaxy S22 Ultra (1440 x 3088), and prints a browser link to see and touch
+the app. `anbox logs`, `anbox adb -- ...` and `anbox screenshot` inspect
+it; `anbox stop` ends the billing of compute and keeps the snapshot. It is
+stock Android with software rendering and no Google Play services, not a
+Samsung device. See `docs/anbox.md`.
+
 ### Inference snap appliances
 
 `inference-snap build` turns a Canonical inference snap into a snapshot that
@@ -406,7 +421,7 @@ MCP-capable agent, the server entry is:
 
 ### What the agent sees
 
-50 tools, all prefixed `scaleway_client_`. The ones an agent uses most:
+55 tools, all prefixed `scaleway_client_`. The ones an agent uses most:
 
 | Step | Tools |
 |---|---|
@@ -705,6 +720,7 @@ Rules for contributors, human or agent, are in [AGENTS.md](AGENTS.md).
 | [docs/security.md](docs/security.md) | Threat model, secrets, delegation policy, limitations |
 | [docs/agents.md](docs/agents.md) | Agent configuration formats and how they were verified |
 | [docs/installers.md](docs/installers.md) | Built-in recipes and live findings |
+| [docs/anbox.md](docs/anbox.md) | `anbox run`: on-demand ARM64 Android for testing APKs, device profile, security, limits |
 | [docs/estimates.md](docs/estimates.md) | Duration and cost estimates: the file, how it is used and updated |
 | [docs/inference-appliance.md](docs/inference-appliance.md) | Inference snap appliance builder: snap registry, API key, workflow, checks, metadata |
 | [docs/live-validation.md](docs/live-validation.md) | What ran against real Scaleway, defects found, costs |

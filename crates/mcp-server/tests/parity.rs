@@ -79,6 +79,14 @@ const INFERENCE_TOOLS: [&str; 6] = [
     "inference_snap_deploy",
     "inference_snap_destroy",
 ];
+/// The on-demand Android test environment: one read tool, four that act.
+const ANBOX_TOOLS: [&str; 5] = [
+    "anbox_status",
+    "anbox_prepare",
+    "anbox_run",
+    "anbox_session",
+    "anbox_destroy",
+];
 const WORKFLOW_TOOLS: [&str; 11] = [
     "register_environment",
     "build_environment",
@@ -96,18 +104,20 @@ const WORKFLOW_TOOLS: [&str; 11] = [
 #[test]
 fn mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas() {
     let names: BTreeSet<&str> = tools::TOOLS.iter().map(|t| t.name).collect();
-    // The 22 tools of the first build, unchanged, the 22 of design v2 and
-    // the 6 of the inference appliance builder.
+    // The 22 tools of the first build, unchanged, the 22 of design v2,
+    // the 6 of the inference appliance builder and the 5 of the Android
+    // test environment.
     let expected: BTreeSet<&str> = READ_TOOLS
         .iter()
         .chain(WORKFLOW_TOOLS.iter())
         .chain(V2_READ_TOOLS.iter())
         .chain(V2_WORKFLOW_TOOLS.iter())
         .chain(INFERENCE_TOOLS.iter())
+        .chain(ANBOX_TOOLS.iter())
         .copied()
         .collect();
-    assert_eq!(expected.len(), 50);
-    assert_eq!(tools::TOOLS.len(), 50, "no tool is defined twice");
+    assert_eq!(expected.len(), 55);
+    assert_eq!(tools::TOOLS.len(), 55, "no tool is defined twice");
     assert_eq!(names, expected);
     for tool in tools::TOOLS {
         let def = tools::definition(tool);
@@ -124,7 +134,8 @@ fn mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas() {
         strict_schema(tool.name, &def["inputSchema"]);
         let read_only = READ_TOOLS.contains(&tool.name)
             || V2_READ_TOOLS.contains(&tool.name)
-            || tool.name == "inference_snap_status";
+            || tool.name == "inference_snap_status"
+            || tool.name == "anbox_status";
         assert_eq!(
             def["annotations"]["readOnlyHint"], read_only,
             "{}",
@@ -188,7 +199,9 @@ fn mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas() {
                     "artifact",
                     "manifest_toml",
                     // The name of the inference snap names the appliance.
-                    "snap"
+                    "snap",
+                    // The APK files to run on the Android test environment.
+                    "apk"
                 ]
                 .contains(r)),
                 "{} needs an explicit scope",
@@ -230,6 +243,9 @@ fn mcp_02_03_exactly_the_specified_tools_exist_with_strict_schemas() {
             "inference_snap_capture",
             "inference_snap_deploy",
             "inference_snap_destroy",
+            "anbox_prepare",
+            "anbox_run",
+            "anbox_destroy",
         ])
     );
 }
@@ -513,7 +529,7 @@ async fn mcp_01_the_server_speaks_mcp_over_a_real_transport() {
         Some("scaleway-client")
     );
     let listed = session.list_tools().await.unwrap();
-    assert_eq!(listed.len(), 50);
+    assert_eq!(listed.len(), 55);
     assert_eq!(
         session.count_resources().await.unwrap(),
         tools::RESOURCES.len()

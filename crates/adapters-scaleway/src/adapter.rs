@@ -743,6 +743,25 @@ impl CloudInventory for ScalewayAdapter {
         };
         parse::products(listing.as_ref(), availability.as_ref(), types)
     }
+
+    async fn product_catalog(&self, scope: &Scope) -> Result<Vec<ProductSpec>, CloudError> {
+        let registry = &self.live(scope, RO).await?.registry;
+        if !registry.has(Key::Op(LogicalOp::ProductsList)) {
+            return Err(CloudError::contract(
+                "no server type list tool was discovered upstream",
+            ));
+        }
+        let listing = self
+            .call(
+                scope,
+                RO,
+                Key::Op(LogicalOp::ProductsList),
+                &[Self::zone(scope)],
+            )
+            .await
+            .map_err(|e| not_found_is_error(e, "server types"))?;
+        parse::product_catalog(&listing)
+    }
 }
 
 const RT: SessionKind = SessionKind::Runtime;

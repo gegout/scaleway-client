@@ -3,6 +3,7 @@
 //! builder). Each module declares its
 //! arguments, calls the facade and renders. No policy lives here.
 
+pub mod anbox;
 pub mod budget;
 pub mod catalog;
 pub mod inference;

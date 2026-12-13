@@ -149,6 +149,23 @@ reads ownership markers after the inventory. Tested with fakes
 (`conc_02_*`) and live: six parallel `instance create` processes, then six
 parallel destroys, nothing left.
 
+Anbox for APK testing (13 December 2026), authorized by the owner. New
+catalog service `anbox-s22-ultra`: Anbox Cloud on an ARM instance with a
+Samsung Galaxy S22 Ultra profile and the guest helper `apk-test`.
+Validated live (deploy, third-party ARM APKs, screenshots, suspend and
+resume). A snapshot of an installed appliance does not restore usably, so
+it installs on each deployment. Nothing left on Scaleway. Details:
+`docs/anbox-appliance.md`, `docs/live-validation.md` section 9.
+Removed the same day, with its document, in favour of the `anbox` command.
+
+`anbox` command (13 December 2026): implemented (recipe `anbox-arm64`,
+guest helper, viewer, facade, CLI, five MCP tools, supervisor limits) and
+validated live, see `docs/live-validation.md` section 10. Live call
+families: instance, block volume and snapshot create and delete, IP,
+server-type list, SSH to owned guests. Left on Scaleway on purpose: the
+snapshot `anbox-arm64-1797188806` (rebuilt with the TURN relay fix and
+the native display; the first one was deleted).
+
 ## Phases
 
 | # | Phase | Status |

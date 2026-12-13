@@ -474,6 +474,43 @@ fn named_entries(v: &Value, what: &str) -> Result<Vec<(String, Value)>, CloudErr
     }
 }
 
+/// Every server type of the product list, with its size.
+pub fn product_catalog(listing: &Value) -> Result<Vec<ProductSpec>, CloudError> {
+    let mut out = Vec::new();
+    for (name, entry) in named_entries(listing, "server types")? {
+        let Ok(commercial_type) = CommercialType::new(name) else {
+            continue;
+        };
+        let hourly_rate = match entry.get("hourly_price") {
+            Some(price) if price.is_object() => money(price, "server type hourly price")
+                .ok()
+                .filter(|m| !m.amount.is_sign_negative()),
+            other => other
+                .and_then(decimal_from)
+                .filter(|d| !d.is_sign_negative())
+                .and_then(|d| {
+                    Money::new(d, Currency::new("EUR").ok()?, TaxTreatment::Excluded).ok()
+                }),
+        };
+        out.push(ProductSpec {
+            commercial_type,
+            architecture: opt_str(&entry, "arch"),
+            // `cpu` is what scw 2.68.0 returns; `ncpus` is the Instance API name.
+            vcpus: u64_field(&entry, "cpu")
+                .or_else(|| u64_field(&entry, "ncpus"))
+                .and_then(|n| u32::try_from(n).ok()),
+            ram_bytes: u64_field(&entry, "ram"),
+            gpu_count: u64_field(&entry, "gpu").and_then(|g| u32::try_from(g).ok()),
+            availability: entry
+                .get("availability")
+                .and_then(Value::as_str)
+                .map_or(Availability::Unknown, availability),
+            hourly_rate,
+        });
+    }
+    Ok(out)
+}
+
 /// Merge the product list and the availability map into product info for
 /// the requested types. Rates are in EUR excluding tax, as the Instance
 /// API reports `hourly_price`.
@@ -738,5 +775,35 @@ mod tests {
         assert_eq!(out[&types[0]].gpu_count, Some(1));
         assert_eq!(out[&types[0]].availability, Availability::Scarce);
         assert_eq!(availability("out_of_stock"), Availability::OutOfStock);
+    }
+
+    #[test]
+    fn product_catalog_reads_size_architecture_price_and_stock() {
+        // Shape observed live (scw 2.68.0, fr-par-2, 13 December 2026).
+        let listing = json!([
+            {"name": "BASIC2-A8C-16G", "arch": "arm64", "cpu": 8, "ram": 17179869184u64, "gpu": 0,
+             "availability": "available",
+             "hourly_price": {"currency_code": "EUR", "units": 0, "nanos": 103000000}},
+            {"name": "L4-1-24G", "arch": "x64", "ncpus": 8, "ram": 51539607552u64, "gpu": 1,
+             "availability": "out_of_stock",
+             "hourly_price": {"currency_code": "EUR", "units": 0, "nanos": 787500000}},
+        ]);
+        let specs = product_catalog(&listing).unwrap();
+        assert_eq!(specs.len(), 2);
+        let arm = &specs[0];
+        assert_eq!(arm.commercial_type.as_str(), "BASIC2-A8C-16G");
+        assert_eq!(arm.architecture.as_deref(), Some("arm64"));
+        assert_eq!((arm.vcpus, arm.ram_bytes), (Some(8), Some(17_179_869_184)));
+        assert_eq!(arm.availability, Availability::Available);
+        assert_eq!(
+            arm.hourly_rate
+                .as_ref()
+                .unwrap()
+                .amount
+                .normalize()
+                .to_string(),
+            "0.103"
+        );
+        assert_eq!(specs[1].gpu_count, Some(1));
     }
 }

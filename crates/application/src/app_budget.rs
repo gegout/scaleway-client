@@ -226,6 +226,16 @@ impl App {
         profile: Option<&str>,
         dry_run: bool,
     ) -> AppResult<SupervisorReport> {
+        // The Anbox appliance has limits of its own (idle time, session
+        // duration). The supervisor is what enforces them when nobody runs
+        // an `anbox` command. A failure here never hides the budget tick.
+        if !dry_run && let Ok(Some(done)) = self.anbox_enforce_limits().await {
+            self.ports.progress.emit(crate::ports::ProgressEvent {
+                phase: "anbox".to_owned(),
+                message: crate::redact::sanitize(&done),
+                elapsed_secs: None,
+            });
+        }
         self.supervisor()
             .tick(profile, dry_run, self.ports.clock.now())
             .await

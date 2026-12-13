@@ -1,0 +1,60 @@
+# scaleway-client anbox: optional configuration.
+#
+# Copy to ~/.config/scaleway-client/anbox.toml and change what you need.
+# Without this file the values below are the defaults. Both tables are
+# optional; unknown keys are rejected.
+
+[settings]
+# Zones to try, in order. Default: the zone of your profile.
+zones = ["fr-par-2"]
+# ARM64 instance types to try, in order. Leave empty to let the client
+# discover the cheapest type that meets the requirement below.
+instance_types = []
+min_vcpus = 8
+min_ram_gb = 16
+# Root volume. 30 GB stay with the system; the rest is Anbox's storage pool.
+disk_gb = 100
+ssh_user = "root"
+# SSH private key registered in the Scaleway project. Empty: the client's
+# default key (~/.ssh/scaleway-client_ed25519, then ~/.ssh/id_ed25519).
+ssh_key = ""
+# Reference to the Ubuntu Pro token, never the token itself.
+pro_token_ref = "file:ubuntu_pro_token"
+# The running appliance is destroyed after this long without use...
+idle_shutdown_minutes = 60
+# ...and this long after it started, whatever its use.
+max_session_minutes = 240
+# Validity of a browser link.
+link_minutes = 120
+
+# The device to approximate. `scaleway-client anbox profile --from-adb`
+# prints this table from a phone connected to your computer.
+[profile]
+name = "anbox-cloud-s22-ultra"
+reference_device = "Samsung Galaxy S22 Ultra SM-S908B/DS"
+architecture = "arm64-v8a"
+reference_processor = "Samsung Exynos 2200"
+reference_android = "16"
+# The closest Android image Anbox runs in a container on ARM64.
+image = "jammy:android15:arm64"
+native_width = 1440
+native_height = 3088
+native_density = 600
+# Resolution of the Android display and of the stream: the native one.
+# 1080 x 2316 at density 450 is the phone's FHD+ setting and is lighter.
+stream_width = 1440
+stream_height = 3088
+density = 600
+fps = 30            # up to 60
+cpus = 4
+memory_gb = 8
+disk_gb = 16
+unavailable = [
+    "Samsung One UI and Samsung system apps (this is stock Android from AOSP)",
+    "Exynos 2200 / Xclipse 920 GPU (rendering and video encoding are software)",
+    "Google Play services and Play Store",
+    "hardware attestation, Knox, StrongBox (never emulated or spoofed)",
+    "camera, microphone, GPS, NFC, Bluetooth, UWB, fingerprint reader, S Pen",
+    "motion sensors, telephony and SMS",
+    "120 Hz display (the stream is 30 fps by default, 60 at most)",
+]

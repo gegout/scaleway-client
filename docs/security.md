@@ -330,7 +330,7 @@ include it.
 
 ## Local MCP surface (design v2, section 9)
 
-50 tools, stdio only, strict schemas (`additionalProperties: false`,
+55 tools, stdio only, strict schemas (`additionalProperties: false`,
 required fields, closed enums). Each description states its effect class:
 
 | Class | Meaning |
@@ -387,6 +387,27 @@ properties are specified and tested in `docs/agents.md` and
 
 `supervisor install` writes one systemd user unit and prints the
 `systemctl` commands; it does not run them.
+
+## Android test environment (`anbox`)
+
+- Every Anbox service listens on a private address of the appliance.
+  From the Internet only SSH, HTTPS 443 and the WebRTC ports (5349,
+  60000-61000/udp) answer. The management service, the gateway API, LXD,
+  NATS, the dashboard and ADB do not; `validate` checks it.
+- ADB is bridged on the appliance for one command. `anbox adb` refuses
+  the subcommands that would open it (`connect`, `tcpip`, `forward`,
+  `reverse`) and an interactive shell.
+- A browser link carries a gateway token in its URL fragment. It is a
+  secret handed to the requester, like a generated API key (INV-5
+  exception of the same kind): it expires, and it is written to no
+  record, journal, audit entry, log or stored operation result.
+- The Ubuntu Pro token is passed in the environment of one guest command.
+  Pro is detached, and the TLS key removed, before a snapshot and before
+  a runtime is destroyed.
+- The TLS certificate is self-signed for the public IP address; its
+  fingerprint is returned with the link.
+- An APK is an untrusted workload. It runs in the Android container of a
+  machine that holds no cloud credential.
 
 ## Known limitations
 

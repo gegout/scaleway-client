@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 /// client's setup creates, then the usual default key.
 const DEFAULT_SSH_KEYS: [&str; 2] = [".ssh/scaleway-client_ed25519", ".ssh/id_ed25519"];
 
-fn default_ssh_key() -> AppResult<String> {
+pub fn default_ssh_key() -> AppResult<String> {
     let home = std::env::var_os("HOME")
         .filter(|h| !h.is_empty())
         .map(PathBuf::from)

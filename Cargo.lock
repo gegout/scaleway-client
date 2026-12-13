@@ -1582,6 +1582,7 @@ dependencies = [
  "scwc-test-support",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tokio-util",
  "toml",

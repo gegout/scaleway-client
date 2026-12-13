@@ -17,7 +17,7 @@ Scaleway: see `docs/live-validation.md`.
 | `config.toml` | Two optional sections: `[policy.upstream]`, `[policy.cost.storage]` | None. Without them the defaults apply |
 | Environment manifests (`env register`) | No change | None |
 | Registered environments, artifacts, deployments, journal | Kept as they are | None |
-| Local MCP server | 50 tools instead of 22. The 22 old tools are unchanged | Reload the server in your agent |
+| Local MCP server | 55 tools instead of 22. The 22 old tools are unchanged | Reload the server in your agent |
 | Skills | 15 instead of 8 | `agent install`, on request |
 | Global flags | New: `--as-agent <name>` (and `SCALEWAY_CLIENT_AGENT`) | None |
 
@@ -242,7 +242,7 @@ formats, what was verified for each agent, and the `--scope`,
 If the old MCP server was registered by hand
 (`claude mcp add scaleway-client -- scaleway-client mcp serve`), the
 registration stays valid: restart the agent so that it starts the new
-binary and sees the 50 tools. Skills installed earlier with
+binary and sees the 55 tools. Skills installed earlier with
 `skills install` are never overwritten; `agent status` shows their state.
 
 To bound what one agent may spend, give it a budget of scope

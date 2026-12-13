@@ -4,6 +4,7 @@
 //! origin checks, and none of that is silently approximated here.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
+pub mod anbox_io;
 pub mod background;
 pub mod shared;
 pub mod tools;

@@ -25,6 +25,9 @@ updated = "2026-12-13"
 [rates."POP2-4C-16G"]
 eur_per_hour = 0.147
 updated = "2026-12-13"
+[rates."BASIC2-A8C-16G"]
+eur_per_hour = 0.1034
+updated = "2026-12-13"
 [rates."L4-1-24G"]
 eur_per_hour = 0.7875
 updated = "2026-12-13"
@@ -169,4 +172,33 @@ hardware = ""
 duration_seconds = 40
 compute_seconds = 0
 samples = 0
+updated = "2026-12-13"
+
+# --- Android test environment (anbox), measured live on 13 December 2026 ---
+
+[[operation]]
+operation = "anbox.prepare"
+subject = "anbox-arm64"
+hardware = "BASIC2-A8C-16G"
+duration_seconds = 429
+compute_seconds = 542
+samples = 1
+updated = "2026-12-13"
+
+[[operation]]
+operation = "anbox.restore"
+subject = "anbox-arm64"
+hardware = "BASIC2-A8C-16G"
+duration_seconds = 109
+compute_seconds = 109
+samples = 2
+updated = "2026-12-13"
+
+[[operation]]
+operation = "anbox.run"
+subject = "anbox-arm64"
+hardware = "BASIC2-A8C-16G"
+duration_seconds = 292
+compute_seconds = 292
+samples = 5
 updated = "2026-12-13"

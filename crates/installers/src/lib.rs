@@ -16,6 +16,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
 pub mod anbox;
+pub mod anbox_arm64;
 pub mod common;
 pub mod inference_appliance;
 pub mod inference_snap;
@@ -47,6 +48,7 @@ pub fn builtin() -> BuiltinInstallers {
                 self_signed: false,
             }),
             Arc::new(anbox::AnboxCloudAppliance),
+            Arc::new(anbox_arm64::AnboxArm64),
             Arc::new(script::Script),
         ],
     }

@@ -9,6 +9,8 @@ version: 1.0.0
 Build an Anbox Cloud appliance guest through the local `scaleway_client_*` MCP tools, with the recipe `anbox-cloud-appliance` version `1`.
 Building and installing are BILLABLE. Destroying is DESTRUCTIVE. All need explicit human approval.
 
+To test Android apps (APK) for ARM phones, do not use this recipe: use the `anbox` command described at the end of this skill.
+
 Limits to state before anything else:
 
 - Scaleway is not named as a supported or certified platform in the Anbox Cloud documentation. Nothing here assumes it is.
@@ -180,3 +182,28 @@ Re-run the recipe on a retained Ready deployment:
   }
 }
 ```
+
+
+## One command: `anbox run`
+
+To let someone try an APK on ARM64 Android in a browser, prefer the
+`anbox` command (MCP: `anbox_status`, `anbox_prepare`, `anbox_run`,
+`anbox_session`, `anbox_destroy`).
+
+1. `scaleway-client anbox status` — is an appliance running, is there a
+   reusable snapshot, what has it cost so far (an estimate).
+2. `scaleway-client anbox prepare --dry-run` — hardware, price and
+   estimated duration, when nothing exists yet. Tell the requester.
+3. `scaleway-client anbox run app.apk` — returns `link.url`. Give the
+   link to the requester only; it holds a token. Never store it.
+   Use `--keep-state` when replacing a build of the same app.
+4. Read `apk`, `warnings` and `unavailable` in the result and report
+   them: no Google Play services, no Samsung One UI, software rendering,
+   no sensors. Never say the environment is a Galaxy S22 Ultra.
+5. `anbox logs`, `anbox screenshot`, `anbox adb -- shell ...` to inspect.
+6. `scaleway-client anbox stop` when the test is over. The snapshot is
+   kept and bills as storage; delete it (`anbox destroy
+   --delete-artifact`) only when the owner asks.
+
+Provisioning is billable: do it only with the owner's approval for the
+session. See `docs/anbox.md`.

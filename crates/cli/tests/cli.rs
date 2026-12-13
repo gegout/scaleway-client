@@ -211,7 +211,7 @@ fn skill_02_every_skill_has_the_required_sections_and_no_credentials() {
     // The 22 tools of the first build, the 22 of design v2, section 9, and
     // the 6 of the inference appliance builder,
     // as the binary really lists them. A skill may name nothing else.
-    assert_eq!(tools.len(), 50);
+    assert_eq!(tools.len(), 55);
     for tool in V2_TOOLS {
         assert!(
             tools.contains(&format!("scaleway_client_{tool}")),

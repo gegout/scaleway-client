@@ -1,0 +1,117 @@
+<!doctype html>
+<!--
+  scaleway-client: browser view of an Android instance of the Anbox Cloud
+  Appliance, built on the official Anbox Streaming SDK (anbox-stream-sdk.js,
+  Canonical, Apache-2.0), which is downloaded next to this page.
+
+  The URL fragment carries the session and a short-lived stream gateway
+  token: #session=<id>&token=<token>. A fragment is never sent to a server
+  and never appears in an access log.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android on Anbox Cloud</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #111; color: #ddd; font: 14px system-ui, sans-serif; }
+  #bar { height: 32px; line-height: 32px; padding: 0 12px; background: #1d1d1d; display: flex; gap: 16px; }
+  #bar b { color: #fff; }
+  #status { color: #9c9; }
+  #status.bad { color: #e88; }
+  #stream { height: calc(100% - 32px); display: flex; justify-content: center; }
+</style>
+</head>
+<body>
+<div id="bar"><b id="title">Android</b><span id="status">connecting...</span><span id="stats"></span></div>
+<div id="stream"></div>
+<script type="module">
+// The SDK is an ES module.
+import { AnboxStream, AnboxStreamGatewayConnector } from "./anbox-stream-sdk.js";
+(function () {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const session = params.get("session");
+  const token = params.get("token");
+  const statusEl = document.getElementById("status");
+  const statsEl = document.getElementById("stats");
+  document.getElementById("title").textContent = params.get("title") || "Android";
+  let reported = {};
+
+  // One line per event in the appliance's own log, so that the client can
+  // tell that a browser really received video. No secret is sent.
+  function report(event, detail) {
+    if (reported[event]) return;
+    reported[event] = true;
+    const q = new URLSearchParams({ event: event, session: session || "", detail: String(detail || "").slice(0, 120) });
+    fetch("report?" + q.toString(), { cache: "no-store" }).catch(function () {});
+  }
+  function status(text, bad) {
+    statusEl.textContent = text;
+    statusEl.className = bad ? "bad" : "";
+  }
+
+  if (!session || !token) {
+    status("this link is incomplete: ask for a new one with `scaleway-client anbox open`", true);
+    report("incomplete");
+    return;
+  }
+  report("page");
+
+  let connector;
+  try {
+    connector = new AnboxStreamGatewayConnector({
+      url: location.origin,
+      authToken: token,
+      session: { id: session },
+    });
+  } catch (e) {
+    status("cannot set up the connection: " + e.message, true);
+    report("error", e.message);
+    return;
+  }
+
+  const stream = new AnboxStream({
+    connector: connector,
+    targetElement: "stream",
+    controls: { keyboard: true },
+    callbacks: {
+      ready: function () {
+        status("connected");
+        report("ready");
+      },
+      error: function (error) {
+        status("stream error: " + (error && error.message ? error.message : error), true);
+        report("error", error && error.message ? error.message : error);
+      },
+      done: function () {
+        status("the stream has ended", true);
+        report("done");
+      },
+      statsUpdated: function (stats) {
+        // The shape of this object is the SDK's own; only show a frame
+        // rate when it has one.
+        const v = stats && stats.video ? stats.video : {};
+        const fps = v.fps || v.framesPerSecond || 0;
+        if (fps) statsEl.textContent = Math.round(fps) + " fps";
+      },
+    },
+  });
+  stream.connect();
+
+  // Proof that video really arrives, independent of the SDK's statistics:
+  // the browser's own count of decoded frames on the video element.
+  const watch = setInterval(function () {
+    const video = document.querySelector("#stream video");
+    if (!video) return;
+    const q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null;
+    const frames = q ? q.totalVideoFrames : (video.webkitDecodedFrameCount || 0);
+    if (frames > 0 && video.videoWidth > 0) {
+      report("frames", frames + " frames, " + video.videoWidth + "x" + video.videoHeight);
+      clearInterval(watch);
+    }
+  }, 1000);
+  window.addEventListener("beforeunload", function () { try { stream.disconnect(); } catch (e) {} });
+})();
+</script>
+</body>
+</html>

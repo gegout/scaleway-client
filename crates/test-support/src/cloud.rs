@@ -126,6 +126,8 @@ struct State {
     calls: Vec<(Op, String)>,
     next: u32,
     products: BTreeMap<String, ProductInfo>,
+    /// Server types with their size, for selection by requirement.
+    catalog: Vec<ProductSpec>,
     missing_ops: BTreeSet<LogicalOp>,
     marker_support: MarkerSupport,
     billing: Result<ConsumptionReport, BillingError>,
@@ -175,6 +177,7 @@ impl FakeCloud {
                 calls: Vec::new(),
                 next: 0,
                 products,
+                catalog: Vec::new(),
                 missing_ops: BTreeSet::new(),
                 marker_support: MarkerSupport {
                     server_tags: true,
@@ -216,6 +219,46 @@ impl FakeCloud {
 
     pub fn fail(&self, op: Op, class: FailureClass, message: &str) {
         self.script(op, None, Effect::Fail(class, message.to_owned()), 1);
+    }
+
+    /// Offer a server type in the catalog (and in the product table).
+    pub fn offer(
+        &self,
+        commercial_type: &str,
+        architecture: &str,
+        vcpus: u32,
+        ram_gb: u64,
+        eur_cents_per_hour: i64,
+        availability: Availability,
+    ) {
+        let rate = Money::new(
+            rust_decimal::Decimal::new(eur_cents_per_hour, 2),
+            Currency::new("EUR").unwrap_or_else(|_| unreachable!()),
+            TaxTreatment::Excluded,
+        )
+        .ok();
+        let mut s = self.lock();
+        s.products.insert(
+            commercial_type.to_owned(),
+            ProductInfo {
+                availability,
+                hourly_rate: rate.clone(),
+                architecture: Some(architecture.to_owned()),
+                gpu_count: Some(0),
+            },
+        );
+        if let Ok(ct) = CommercialType::new(commercial_type.to_owned()) {
+            s.catalog.retain(|p| p.commercial_type != ct);
+            s.catalog.push(ProductSpec {
+                commercial_type: ct,
+                architecture: Some(architecture.to_owned()),
+                vcpus: Some(vcpus),
+                ram_bytes: Some(ram_gb * 1024 * 1024 * 1024),
+                gpu_count: Some(0),
+                availability,
+                hourly_rate: rate,
+            });
+        }
     }
 
     pub fn out_of_stock(&self, commercial_type: &str) {
@@ -729,6 +772,12 @@ impl CloudInventory for FakeCloud {
             .iter()
             .filter_map(|t| s.products.get(t.as_str()).map(|p| (t.clone(), p.clone())))
             .collect())
+    }
+
+    async fn product_catalog(&self, _scope: &Scope) -> Result<Vec<ProductSpec>, CloudError> {
+        let mut s = self.lock();
+        Self::read_gate(&mut s, Op::Products, "")?;
+        Ok(s.catalog.clone())
     }
 }
 
