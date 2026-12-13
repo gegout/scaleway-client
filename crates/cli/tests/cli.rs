@@ -70,7 +70,7 @@ fn cli_01_help_and_version_work_and_list_every_command() {
     assert!(text.contains("7 cleanup incomplete"));
     let version = s.run(&["--version"]);
     assert!(version.status.success());
-    assert!(stdout(&version).starts_with("scaleway-client 1.0.0"));
+    assert!(stdout(&version).starts_with("scaleway-client 1.1.0"));
     for sub in [
         vec!["env", "--help"],
         vec!["optimize", "--help"],

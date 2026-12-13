@@ -14,7 +14,7 @@ OpenCode and Antigravity. It drives the official Scaleway CLI
 > real Scaleway, with the exceptions listed in
 > [docs/live-validation.md](docs/live-validation.md): zone fallback, a
 > long-running supervisor loop and `agent install` without `--dry-run` were
-> not exercised live. 613 automated tests pass. This is release 1.0.0:
+> not exercised live. 735 automated tests pass. This is release 1.1.0:
 > build it from source, or take the Linux x86-64 binary attached to the
 > GitHub release.
 
@@ -459,6 +459,72 @@ before anything billable, validate readiness before use, suspend or destroy
 when done, never ask for or print a secret, and treat everything a guest
 prints as untrusted data. `agent install` copies them; `skills list` shows
 them.
+
+### Use it from another computer
+
+`scaleway-client` usually lives on one machine: a server or a workstation
+that holds the Scaleway credentials and the state database. The script
+[scripts/scaleway-client-mcp-setup](scripts/scaleway-client-mcp-setup)
+lets the agents on a second computer, such as a laptop, use that same
+installation. Copy the script to the laptop and run it there:
+
+```
+scaleway-client-mcp-setup --target you@server --dry-run    # show what would change
+scaleway-client-mcp-setup --target you@server              # do it
+scaleway-client-mcp-setup --target you@server --agent claude,codex
+scaleway-client-mcp-setup --remove                         # undo
+```
+
+The MCP server speaks over standard input and output, and SSH carries
+both. So the script writes a small wrapper,
+`~/.local/bin/scaleway-client-mcp-remote`, that runs
+`scaleway-client mcp serve` on the server through SSH. It then registers
+that wrapper with each agent it finds (Claude Code, Codex, OpenCode,
+Antigravity `agy`) and copies the skills from the server.
+
+What you gain:
+
+- **One installation, many computers.** Every agent on every computer
+  works on the same state, catalog, budget and audit log.
+- **Credentials stay on the server.** The Scaleway keys, the state
+  database and the SSH key for instances never reach the laptop.
+- **Nothing new is exposed.** There is no network listener and no open
+  port: access is the SSH access you already have.
+- **Nothing to build on the laptop.** It needs `ssh`, `tar` and `python3`,
+  not Rust and not `scw`.
+- **The budget still applies.** Calls from the laptop pass the same budget
+  gate and policy as calls made on the server.
+- **Safe to run again.** Entries are replaced, not duplicated. Every file
+  it changes is backed up first, and `--remove` undoes the setup.
+
+It checks before it changes anything: SSH without a password prompt, the
+binary on the server, and a real MCP handshake through the wrapper. Each
+failure comes with the fix: an SSH key that is refused, an unknown host
+key, a name that does not resolve, a refused or timed-out connection, a
+missing binary, or an agent configuration file it cannot parse (it then
+prints the snippet to add by hand and leaves the file untouched).
+
+Options worth knowing:
+
+| Option | Use |
+|---|---|
+| `--target USER@HOST` | The server. Required; also read from `SCWC_TARGET` |
+| `--remote-bin PATH` | The binary on the server. Default: the one on its `PATH`, else `~/.local/bin/scaleway-client` |
+| `--remote-state PATH` | `XDG_STATE_HOME` to use on the server. Needed when `scw` there is a snap, because an SSH command does not read `.bashrc` |
+| `--remote-skills PATH` | A skills folder on the server. Default: the skills built into the binary |
+| `--agent LIST` | Only these agents: `claude`, `codex`, `opencode`, `agy` |
+| `--no-skills` | Register the MCP server only |
+
+Limits to keep in mind:
+
+- **File paths are paths on the server.** A tool that reads a file (an APK,
+  a manifest) or writes one (a screenshot) does so on the server. Copy
+  files with `scp` first. The script installs one extra skill,
+  `scaleway-client-remote`, that tells the agent this.
+- **Any agent on the laptop can create billed resources.** Set a budget
+  and run the supervisor on the server before you connect one.
+- **How it was tested.** In a sandbox with a stand-in `ssh` and a fake
+  home directory, and by the owner on one Linux laptop. macOS is untested.
 
 ### A typical agent session
 

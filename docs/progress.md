@@ -166,6 +166,13 @@ server-type list, SSH to owned guests. Left on Scaleway on purpose: the
 snapshot `anbox-arm64-1797188806` (rebuilt with the TURN relay fix and
 the native display; the first one was deleted).
 
+Budget and supervisor on mele-2 (13 December 2026, on the owner's
+request): the policy `catalog/budget-project-default.toml` was set
+(project scope, 5 EUR per day, 60 EUR per month) and the supervisor runs
+as the systemd user unit `scaleway-client-supervisor.service`, one tick
+every 300 seconds. First tick: 0 applied, 0 failed; nothing was deployed.
+Live call families: read-only instance, block and billing reads.
+
 ## Phases
 
 | # | Phase | Status |

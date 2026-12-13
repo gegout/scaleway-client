@@ -1,0 +1,667 @@
+#!/usr/bin/env bash
+# scaleway-client-mcp-setup
+#
+# Run this on a laptop. It declares the scaleway-client that lives on a
+# remote machine (given with --target) as an MCP server for the agents installed
+# here, and copies its skills:
+#
+#   Claude Code, Codex, OpenCode, Antigravity (agy)
+#
+# How it works: the MCP server speaks stdio, and SSH carries stdio. The
+# script writes a small wrapper that runs `scaleway-client mcp serve` on the
+# remote machine through SSH, and registers that wrapper with each agent.
+# Scaleway credentials and state never leave the remote machine.
+#
+# It is safe to run again: entries are replaced, not duplicated, and every
+# file it changes is backed up first.
+#
+# Usage: scaleway-client-mcp-setup [options]      (see --help)
+
+set -u
+set -o pipefail
+
+PROGRAM=$(basename "$0")
+VERSION="1.1.0"
+
+# --- defaults (override with options or environment) -------------------------
+TARGET="${SCWC_TARGET:-}"                 # required: USER@HOST or an SSH host alias
+REMOTE_BIN="${SCWC_REMOTE_BIN:-}"         # empty: found on the remote machine
+REMOTE_STATE="${SCWC_REMOTE_STATE:-}"     # empty: the remote default state directory
+REMOTE_SKILLS="${SCWC_REMOTE_SKILLS:-}"   # empty: the skills built into the remote binary
+REMOTE_ENV=""                             # "env XDG_STATE_HOME=... " when a state directory is given
+SERVER_NAME="${SCWC_SERVER_NAME:-scaleway-client}"
+SSH_BIN="${SCWC_SSH:-ssh}"
+OPENCODE_LAYOUT="auto"
+AGENTS=""
+DRY_RUN=0
+WITH_SKILLS=1
+REMOVE=0
+
+BIN_DIR="${HOME:-}/.local/bin"
+DATA_DIR="${XDG_DATA_HOME:-${HOME:-}/.local/share}/scaleway-client-mcp"
+CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME:-}/.config}"
+STAMP=$(date +%Y%m%d-%H%M%S)
+BACKUP_DIR="$DATA_DIR/backups/$STAMP"
+WORK=""
+
+# --- output ------------------------------------------------------------------
+if [ -t 1 ]; then
+  C_OK=$'\033[32m'; C_WARN=$'\033[33m'; C_ERR=$'\033[31m'; C_DIM=$'\033[2m'; C_OFF=$'\033[0m'
+else
+  C_OK=""; C_WARN=""; C_ERR=""; C_DIM=""; C_OFF=""
+fi
+info() { printf '%s\n' "$*"; }
+ok()   { printf '%s  ok%s    %s\n' "$C_OK" "$C_OFF" "$*"; }
+warn() { printf '%s  warn%s  %s\n' "$C_WARN" "$C_OFF" "$*" >&2; }
+err()  { printf '%s  error%s %s\n' "$C_ERR" "$C_OFF" "$*" >&2; }
+step() { printf '\n%s\n' "$*"; }
+die()  { err "$*"; exit 1; }
+
+RESULTS=()          # "agent|mcp status|skills status"
+FAILED=0
+
+cleanup() {
+  [ -n "$WORK" ] && [ -d "$WORK" ] && rm -rf "$WORK"
+}
+trap cleanup EXIT
+trap 'echo; err "interrupted"; exit 130' INT TERM
+
+usage() {
+  cat <<EOF
+$PROGRAM $VERSION
+
+Declare the scaleway-client of a remote machine as an MCP server for the
+agents on this computer, and copy its skills.
+
+Options:
+  --target USER@HOST     SSH target of the remote machine (required)
+  --remote-bin PATH      scaleway-client binary on it
+                         (default: the one on its PATH, else ~/.local/bin)
+  --remote-state PATH    XDG_STATE_HOME to use on it
+                         (default: not set; needed when scw is a snap)
+  --remote-skills PATH   skills directory on it
+                         (default: the skills built into the remote binary)
+  --name NAME            name of the MCP server             [$SERVER_NAME]
+  --agent LIST           comma-separated: claude,codex,opencode,agy
+                         (default: every one found on this computer)
+  --opencode-layout L    auto, v1 (mcp.<name>) or v2 (mcp.servers.<name>)  [auto]
+  --no-skills            register the MCP server only
+  --remove               undo: remove the MCP entry and the copied skills
+  --dry-run              show what would be done, change nothing
+  -h, --help             this help
+
+Environment: SCWC_TARGET, SCWC_REMOTE_BIN, SCWC_REMOTE_STATE,
+SCWC_REMOTE_SKILLS, SCWC_SERVER_NAME, SCWC_SSH (ssh program to use).
+
+Exit status: 0 everything asked for was done, 1 something failed,
+2 wrong usage.
+EOF
+}
+
+# --- arguments ---------------------------------------------------------------
+need_value() { [ $# -ge 2 ] && [ -n "$2" ] || { err "$1 needs a value"; exit 2; }; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --target)          need_value "$@"; TARGET=$2; shift 2 ;;
+    --remote-bin)      need_value "$@"; REMOTE_BIN=$2; shift 2 ;;
+    --remote-state)    need_value "$@"; REMOTE_STATE=$2; shift 2 ;;
+    --remote-skills)   need_value "$@"; REMOTE_SKILLS=$2; shift 2 ;;
+    --name)            need_value "$@"; SERVER_NAME=$2; shift 2 ;;
+    --agent|--agents)  need_value "$@"; AGENTS=$2; shift 2 ;;
+    --opencode-layout) need_value "$@"; OPENCODE_LAYOUT=$2; shift 2 ;;
+    --no-skills)       WITH_SKILLS=0; shift ;;
+    --remove)          REMOVE=1; shift ;;
+    --dry-run)         DRY_RUN=1; shift ;;
+    -h|--help)         usage; exit 0 ;;
+    *) err "unknown option: $1"; usage >&2; exit 2 ;;
+  esac
+done
+
+# Values that travel through the remote shell or into config files must be
+# plain: no spaces, quotes or shell characters.
+plain() { # name value pattern
+  if ! printf '%s' "$2" | grep -Eq "^$3\$"; then
+    err "$1 has characters that are not allowed: $2"; exit 2
+  fi
+}
+if [ -z "$TARGET" ] && [ "$REMOVE" -eq 0 ]; then
+  err "--target USER@HOST is required (or set SCWC_TARGET)"; exit 2
+fi
+[ -z "$TARGET" ]        || plain "--target"        "$TARGET"        '[A-Za-z0-9_.@-]+'
+[ -z "$REMOTE_BIN" ]    || plain "--remote-bin"    "$REMOTE_BIN"    '/[A-Za-z0-9_./+-]+'
+[ -z "$REMOTE_STATE" ]  || plain "--remote-state"  "$REMOTE_STATE"  '/[A-Za-z0-9_./+-]+'
+[ -z "$REMOTE_SKILLS" ] || plain "--remote-skills" "$REMOTE_SKILLS" '/[A-Za-z0-9_./+-]+'
+[ -z "$REMOTE_STATE" ]  || REMOTE_ENV="env XDG_STATE_HOME=$REMOTE_STATE "
+plain "--name"          "$SERVER_NAME"   '[A-Za-z0-9_-]+'
+case "$OPENCODE_LAYOUT" in auto|v1|v2) ;; *) err "--opencode-layout is auto, v1 or v2"; exit 2 ;; esac
+case "$TARGET" in -*) err "--target may not start with a dash"; exit 2 ;; esac
+
+[ -n "${HOME:-}" ] && [ -d "$HOME" ] || die "HOME is not set or is not a directory"
+[ "$(id -u)" -ne 0 ] || die "do not run this as root: it configures the agents of your own account"
+
+have() { command -v "$1" >/dev/null 2>&1; }
+run_timeout() { # seconds command...
+  local secs=$1; shift
+  if have timeout; then timeout "$secs" "$@"; else "$@"; fi
+}
+
+WRAPPER="$BIN_DIR/$SERVER_NAME-mcp-remote"
+REMOTE_SKILL_NAME="$SERVER_NAME-remote"
+
+# --- which agents ------------------------------------------------------------
+agent_present() {
+  case "$1" in
+    claude)   have claude ;;
+    codex)    have codex ;;
+    opencode) have opencode ;;
+    agy)      have agy || have antigravity ;;
+    *) return 1 ;;
+  esac
+}
+
+SELECTED=()
+if [ -n "$AGENTS" ]; then
+  IFS=',' read -r -a asked <<<"$AGENTS"
+  for a in "${asked[@]}"; do
+    a=$(printf '%s' "$a" | tr '[:upper:]' '[:lower:]' | tr -d ' ')
+    case "$a" in
+      claude|claude-code) SELECTED+=("claude") ;;
+      codex)              SELECTED+=("codex") ;;
+      opencode)           SELECTED+=("opencode") ;;
+      agy|antigravity)    SELECTED+=("agy") ;;
+      "") ;;
+      *) err "unknown agent: $a (use claude, codex, opencode, agy)"; exit 2 ;;
+    esac
+  done
+else
+  for a in claude codex opencode agy; do
+    agent_present "$a" && SELECTED+=("$a")
+  done
+fi
+if [ ${#SELECTED[@]} -eq 0 ]; then
+  die "no agent found on this computer (looked for: claude, codex, opencode, agy). Install one, or name it with --agent."
+fi
+
+# --- python helper for config files -------------------------------------------
+# JSON and TOML files are edited by a small Python program: it refuses a file
+# it cannot parse, keeps everything else in it, and writes atomically.
+PYTHON=""
+for p in python3 python; do
+  if have "$p" && "$p" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 6) else 1)' 2>/dev/null; then
+    PYTHON=$p; break
+  fi
+done
+
+config_edit() { # mode file action [layout]  -> prints a one-line result; 0 ok, 3 manual, 1 error
+  [ -n "$PYTHON" ] || { echo "python3 is not installed, so this file cannot be edited safely"; return 3; }
+  "$PYTHON" - "$1" "$2" "$3" "$SERVER_NAME" "$WRAPPER" "${4:-auto}" "$DRY_RUN" <<'PY'
+import json, os, re, sys, tempfile
+
+mode, path, action, name, wrapper, layout, dry = sys.argv[1:8]
+dry = dry == "1"
+
+def out(msg, code=0):
+    print(msg)
+    sys.exit(code)
+
+def write(text):
+    if dry:
+        return
+    d = os.path.dirname(path)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".scwc-", dir=d)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        if os.path.exists(path):
+            os.chmod(tmp, os.stat(path).st_mode & 0o777)
+        else:
+            os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+try:
+    exists = os.path.exists(path)
+    text = ""
+    if exists:
+        if not os.path.isfile(path):
+            out("%s is not a regular file" % path, 1)
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+
+    if mode == "toml":
+        # Codex: [mcp_servers.<name>] command, args. Remove our tables
+        # (and their sub-tables), then append a fresh one.
+        header = re.compile(r"^\s*\[\s*mcp_servers\.(?:%s|\"%s\")(?:\.[^\]]+)?\s*\]\s*$" % (re.escape(name), re.escape(name)))
+        any_header = re.compile(r"^\s*\[")
+        kept, skipping, found = [], False, False
+        for line in text.splitlines():
+            if header.match(line):
+                skipping, found = True, True
+                continue
+            if skipping and any_header.match(line):
+                skipping = False
+            if not skipping:
+                kept.append(line)
+        while kept and kept[-1].strip() == "":
+            kept.pop()
+        if action == "remove":
+            if not found:
+                out("no entry to remove")
+            write("\n".join(kept) + "\n")
+            out("entry removed")
+        block = '[mcp_servers.%s]\ncommand = %s\nargs = []\n' % (name, json.dumps(wrapper))
+        new = ("\n".join(kept) + "\n\n" if kept else "") + block
+        if new == text:
+            out("already registered")
+        write(new)
+        out("entry replaced" if found else "entry added")
+
+    # JSON
+    if exists and text.strip():
+        try:
+            doc = json.loads(text)
+        except ValueError as e:
+            out("%s is not plain JSON (comments or a syntax error: %s). Add the entry by hand." % (path, e), 3)
+        if not isinstance(doc, dict):
+            out("%s does not hold a JSON object" % path, 1)
+    else:
+        doc = {}
+
+    if mode == "mcpservers":
+        keys = ["mcpServers"]
+        entry = {"command": wrapper, "args": []}
+    elif mode == "opencode":
+        mcp = doc.get("mcp")
+        if layout == "auto":
+            if isinstance(mcp, dict) and isinstance(mcp.get("servers"), dict):
+                layout = "v2"
+            elif isinstance(mcp, dict) and any(isinstance(v, dict) and ("type" in v or "command" in v) for v in mcp.values()):
+                layout = "v1"
+            else:
+                layout = "v2"
+        keys = ["mcp", "servers"] if layout == "v2" else ["mcp"]
+        entry = {"type": "local", "command": [wrapper], "enabled": True}
+        if not exists and "$schema" not in doc:
+            doc["$schema"] = "https://opencode.ai/config.json"
+    else:
+        out("unknown mode %s" % mode, 1)
+
+    node = doc
+    for k in keys:
+        nxt = node.get(k)
+        if nxt is None:
+            if action == "remove":
+                out("no entry to remove")
+            nxt = {}
+            node[k] = nxt
+        if not isinstance(nxt, dict):
+            out("%s: `%s` is not an object; not touching it" % (path, ".".join(keys)), 1)
+        node = nxt
+
+    where = ".".join(keys + [name])
+    if action == "remove":
+        if name not in node:
+            out("no entry to remove")
+        del node[name]
+        write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+        out("entry removed (%s)" % where)
+    had = name in node
+    if had and node[name] == entry:
+        out("already registered (%s)" % where)
+    node[name] = entry
+    write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+    out("%s (%s)" % ("entry replaced" if had else "entry added", where))
+except SystemExit:
+    raise
+except PermissionError as e:
+    out("permission denied: %s" % e, 1)
+except Exception as e:
+    out("%s: %s" % (type(e).__name__, e), 1)
+PY
+}
+
+backup() { # file
+  [ -f "$1" ] || return 0
+  [ "$DRY_RUN" -eq 1 ] && return 0
+  local dest="$BACKUP_DIR$1"
+  mkdir -p "$(dirname "$dest")" && cp -p "$1" "$dest" || { err "cannot back up $1"; return 1; }
+}
+
+# --- remote access -----------------------------------------------------------
+SSH_OPTS=(-T -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=4)
+
+remote() { # command words... (plain values only)
+  run_timeout 60 "$SSH_BIN" "${SSH_OPTS[@]}" "$TARGET" "$@"
+}
+
+explain_ssh_failure() { # stderr text
+  local text=$1
+  case "$text" in
+    *"Host key verification failed"*|*"REMOTE HOST IDENTIFICATION HAS CHANGED"*)
+      err "the identity of $TARGET is not trusted yet (or has changed)."
+      info "         Run once, check the fingerprint and accept it:  ssh $TARGET true" ;;
+    *"Permission denied"*)
+      err "$TARGET refused the login: no SSH key of this computer is accepted there."
+      info "         Install your public key on it, for example:  ssh-copy-id $TARGET"
+      info "         (a key with a passphrase must be loaded in ssh-agent: ssh-add)" ;;
+    *"Could not resolve hostname"*|*"Name or service not known"*)
+      err "the name in $TARGET cannot be resolved from this computer."
+      info "         Check the VPN or Tailscale, or give another name with --target." ;;
+    *"Connection refused"*)
+      err "$TARGET refuses SSH connections (no SSH server on port 22?)." ;;
+    *"timed out"*|*"No route to host"*|*"Network is unreachable"*)
+      err "$TARGET cannot be reached (network, VPN or Tailscale down?)." ;;
+    *)
+      err "SSH to $TARGET failed: $(printf '%s' "$text" | tail -n 2 | tr '\n' ' ')" ;;
+  esac
+}
+
+check_remote() {
+  step "Checking the remote scaleway-client on $TARGET"
+  have "$SSH_BIN" || die "$SSH_BIN is not installed on this computer"
+
+  local out rc
+  out=$(remote true 2>&1); rc=$?
+  if [ $rc -ne 0 ]; then
+    [ $rc -eq 124 ] && out="connection timed out"
+    explain_ssh_failure "$out"; exit 1
+  fi
+  ok "SSH works without a password prompt"
+
+  if [ -z "$REMOTE_BIN" ]; then
+    # Fixed text for the remote shell: the binary on PATH, else the place
+    # scripts/install.sh puts it.
+    REMOTE_BIN=$(remote 'command -v scaleway-client || printf %s "$HOME/.local/bin/scaleway-client"' 2>/dev/null | head -n 1)
+    printf '%s' "$REMOTE_BIN" | grep -Eq '^/[A-Za-z0-9_./+-]+$' \
+      || die "scaleway-client was not found on $TARGET (give its path with --remote-bin)"
+  fi
+  out=$(remote test -x "$REMOTE_BIN" 2>&1) || die "no executable at $REMOTE_BIN on $TARGET (give it with --remote-bin)"
+  out=$(remote "$REMOTE_BIN" --version 2>&1) || die "$REMOTE_BIN does not run on $TARGET: $(printf '%s' "$out" | tail -n 1)"
+  ok "binary: $(printf '%s' "$out" | head -n 1)"
+
+  [ -z "$REMOTE_STATE" ] || remote test -d "$REMOTE_STATE" 2>/dev/null \
+    || warn "state directory $REMOTE_STATE does not exist on $TARGET; the server may start with an empty state"
+}
+
+write_wrapper() {
+  step "Writing the SSH wrapper"
+  if [ "$DRY_RUN" -eq 1 ]; then info "  would write $WRAPPER"; return 0; fi
+  mkdir -p "$BIN_DIR" || die "cannot create $BIN_DIR"
+  local tmp
+  tmp=$(mktemp "$BIN_DIR/.scwc-wrapper.XXXXXX") || die "cannot write in $BIN_DIR"
+  cat >"$tmp" <<EOF
+#!/usr/bin/env bash
+# Written by $PROGRAM on $(date +%Y-%m-%d). Runs the MCP server of
+# scaleway-client on $TARGET; standard input and output are the MCP stream.
+exec ${SSH_BIN} -T -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 \\
+  ${TARGET} ${REMOTE_ENV}${REMOTE_BIN} mcp serve
+EOF
+  chmod 755 "$tmp" && mv -f "$tmp" "$WRAPPER" || { rm -f "$tmp"; die "cannot install $WRAPPER"; }
+  ok "$WRAPPER"
+  case ":$PATH:" in *":$BIN_DIR:"*) ;; *) info "${C_DIM}        ($BIN_DIR is not on your PATH; the agents are given the full path, so this is fine)${C_OFF}" ;; esac
+}
+
+test_mcp() {
+  step "Testing the MCP server through the wrapper"
+  if [ "$DRY_RUN" -eq 1 ]; then info "  would send an MCP initialize request"; return 0; fi
+  local init note list out count
+  init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"scaleway-client-mcp-setup","version":"1"}}}'
+  note='{"jsonrpc":"2.0","method":"notifications/initialized"}'
+  list='{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+  out=$( { printf '%s\n%s\n%s\n' "$init" "$note" "$list"; sleep 3; } | run_timeout 45 "$WRAPPER" 2>"$WORK/mcp.err" )
+  if ! printf '%s' "$out" | grep -q '"serverInfo"'; then
+    err "the MCP server did not answer the initialize request."
+    [ -s "$WORK/mcp.err" ] && info "         $(tail -n 3 "$WORK/mcp.err" | tr '\n' ' ')"
+    exit 1
+  fi
+  count=$(printf '%s' "$out" | grep -o '"name":"scaleway_client_[a-z_]*"' | sort -u | wc -l | tr -d ' ')
+  if [ "${count:-0}" -gt 0 ]; then ok "the server answers and offers $count tools"; else ok "the server answers (the tool list was not read)"; fi
+}
+
+# --- skills ------------------------------------------------------------------
+SKILL_NAMES=()
+
+fetch_skills() {
+  step "Fetching the skills from $TARGET"
+  mkdir -p "$WORK/skills" || die "cannot create a temporary directory"
+  have tar || die "tar is not installed on this computer"
+  local source_cmd
+  if [ -n "$REMOTE_SKILLS" ]; then
+    remote test -d "$REMOTE_SKILLS" 2>/dev/null || die "no skills directory at $REMOTE_SKILLS on $TARGET (give it with --remote-skills, or use --no-skills)"
+    source_cmd="tar -C $REMOTE_SKILLS -czf - ."
+  else
+    # The binary carries its skills: export them to a temporary directory
+    # on the remote machine, stream it, and remove it.
+    REMOTE_SKILLS="the binary on $TARGET"
+    source_cmd="d=\$(mktemp -d) && ${REMOTE_ENV}${REMOTE_BIN} skills install --all --agent codex --dir \"\$d\" >/dev/null && tar -C \"\$d\" -czf - .; rc=\$?; rm -rf \"\$d\"; exit \$rc"
+  fi
+  if ! run_timeout 120 "$SSH_BIN" "${SSH_OPTS[@]}" "$TARGET" "$source_cmd" 2>"$WORK/tar.err" \
+        | tar -xzf - -C "$WORK/skills" --no-same-owner 2>>"$WORK/tar.err"; then
+    die "the skills could not be copied: $(tail -n 2 "$WORK/tar.err" | tr '\n' ' ')"
+  fi
+  local d n
+  for d in "$WORK/skills"/*/; do
+    [ -f "${d}SKILL.md" ] || continue
+    n=$(basename "$d")
+    printf '%s' "$n" | grep -Eq '^[A-Za-z0-9_-]+$' || { warn "skipping a skill with an odd name: $n"; continue; }
+    SKILL_NAMES+=("$n")
+  done
+  [ ${#SKILL_NAMES[@]} -gt 0 ] || die "no skill (a folder with SKILL.md) was found in $REMOTE_SKILLS"
+
+  # One more skill, written here: how to use all this from another computer.
+  mkdir -p "$WORK/skills/$REMOTE_SKILL_NAME"
+  cat >"$WORK/skills/$REMOTE_SKILL_NAME/SKILL.md" <<EOF
+---
+name: $REMOTE_SKILL_NAME
+description: Read first when using scaleway-client from this computer. The client runs on the remote machine $TARGET; this explains how to call it and where files are.
+---
+
+# scaleway-client runs on $TARGET, not on this computer
+
+The MCP server \`$SERVER_NAME\` and every other scaleway-client skill refer
+to a scaleway-client that is installed on **$TARGET**. This computer only
+holds an SSH wrapper.
+
+## Rules
+
+1. **Prefer the MCP tools** (\`scaleway_client_*\`). They already run on
+   $TARGET.
+2. **A skill that shows a \`scaleway-client ...\` command** means: run it on
+   $TARGET. There is no such command here. Use:
+
+   \`\`\`
+   ssh $TARGET ${REMOTE_ENV}$REMOTE_BIN <arguments>
+   \`\`\`
+
+3. **File paths are paths on $TARGET.** A tool that takes a local file (an
+   APK for \`anbox_run\`, a manifest, a script) or writes one (a screenshot)
+   reads and writes on $TARGET. Copy files first:
+
+   \`\`\`
+   scp ./my-app.apk $TARGET:/tmp/my-app.apk      # then pass /tmp/my-app.apk
+   scp $TARGET:/tmp/anbox-screenshot.png .       # to fetch a result
+   \`\`\`
+
+4. **Browser links** returned by \`anbox_run\` or \`anbox_session\` open from
+   any computer. They hold a token: give them to the requester only.
+5. **Creating cloud resources costs money.** Ask the owner before any tool
+   marked BILLABLE or DESTRUCTIVE, estimate first, and destroy what you
+   created when the task is over.
+6. If a tool fails with a connection error, check \`ssh $TARGET true\`.
+EOF
+  SKILL_NAMES+=("$REMOTE_SKILL_NAME")
+  ok "${#SKILL_NAMES[@]} skills ready"
+}
+
+skills_dir_for() {
+  case "$1" in
+    claude)   printf '%s' "$HOME/.claude/skills" ;;
+    codex)    printf '%s' "$HOME/.agents/skills" ;;
+    opencode) printf '%s' "$CONFIG_HOME/opencode/skills" ;;
+    agy)      printf '%s' "$HOME/.gemini/config/skills" ;;
+  esac
+}
+
+install_skills() { # agent -> sets SKILLS_STATUS
+  local dir n new=0 same=0 replaced=0 failed=0
+  dir=$(skills_dir_for "$1")
+  if [ "$DRY_RUN" -eq 1 ]; then SKILLS_STATUS="would copy ${#SKILL_NAMES[@]} skills to $dir"; return 0; fi
+  if ! mkdir -p "$dir" 2>/dev/null || [ ! -w "$dir" ]; then SKILLS_STATUS="FAILED: cannot write in $dir"; return 1; fi
+  for n in "${SKILL_NAMES[@]}"; do
+    if [ -e "$dir/$n" ]; then
+      if diff -rq "$WORK/skills/$n" "$dir/$n" >/dev/null 2>&1; then same=$((same+1)); continue; fi
+      mkdir -p "$BACKUP_DIR$dir" && mv "$dir/$n" "$BACKUP_DIR$dir/$n" || { failed=$((failed+1)); continue; }
+      replaced=$((replaced+1))
+    else
+      new=$((new+1))
+    fi
+    cp -R "$WORK/skills/$n" "$dir/$n" || failed=$((failed+1))
+  done
+  SKILLS_STATUS="$new new, $replaced updated, $same unchanged in $dir"
+  if [ $failed -gt 0 ]; then SKILLS_STATUS="FAILED for $failed skill(s); $SKILLS_STATUS"; return 1; fi
+  return 0
+}
+
+remove_skills() { # agent -> sets SKILLS_STATUS
+  local dir n removed=0 names list="$DATA_DIR/skills.list"
+  dir=$(skills_dir_for "$1")
+  if [ ! -f "$list" ]; then SKILLS_STATUS="no record of copied skills; nothing removed"; return 0; fi
+  while IFS= read -r n; do
+    printf '%s' "$n" | grep -Eq '^[A-Za-z0-9_-]+$' || continue
+    [ -d "$dir/$n" ] || continue
+    if [ "$DRY_RUN" -eq 1 ]; then removed=$((removed+1)); continue; fi
+    mkdir -p "$BACKUP_DIR$dir" && mv "$dir/$n" "$BACKUP_DIR$dir/$n" && removed=$((removed+1))
+  done <"$list"
+  names="removed"; [ "$DRY_RUN" -eq 1 ] && names="would remove"
+  SKILLS_STATUS="$names $removed skill(s) from $dir"
+}
+
+# --- MCP registration, one function per agent ----------------------------------
+# Each sets MCP_STATUS and returns 0 (done), 1 (failed) or 3 (needs a manual step).
+
+file_agent() { # mode file [layout]
+  local mode=$1 file=$2 layout=${3:-auto} action=add msg rc
+  [ "$REMOVE" -eq 1 ] && action=remove
+  backup "$file" || { MCP_STATUS="FAILED: cannot back up $file"; return 1; }
+  msg=$(config_edit "$mode" "$file" "$action" "$layout"); rc=$?
+  [ "$DRY_RUN" -eq 1 ] && msg="(dry run) $msg"
+  case $rc in
+    0) MCP_STATUS="$msg in $file"; return 0 ;;
+    3) MCP_STATUS="MANUAL: $msg"; return 3 ;;
+    *) MCP_STATUS="FAILED: $msg"; return 1 ;;
+  esac
+}
+
+register_claude() {
+  if ! have claude; then MCP_STATUS="FAILED: the claude command is not installed"; return 1; fi
+  if [ "$DRY_RUN" -eq 1 ]; then MCP_STATUS="(dry run) claude mcp add --scope user $SERVER_NAME -- $WRAPPER"; return 0; fi
+  local out
+  # Remove an earlier entry of the same name; "not found" is not an error.
+  run_timeout 60 claude mcp remove --scope user "$SERVER_NAME" >/dev/null 2>&1 </dev/null
+  if [ "$REMOVE" -eq 1 ]; then MCP_STATUS="entry removed (user scope)"; return 0; fi
+  if out=$(run_timeout 60 claude mcp add --scope user "$SERVER_NAME" -- "$WRAPPER" 2>&1 </dev/null); then
+    MCP_STATUS="registered with claude mcp add (user scope)"; return 0
+  fi
+  MCP_STATUS="FAILED: claude mcp add: $(printf '%s' "$out" | tail -n 1)"; return 1
+}
+
+register_codex() {
+  local file="${CODEX_HOME:-$HOME/.codex}/config.toml"
+  file_agent toml "$file"
+}
+
+register_opencode() {
+  local dir="$CONFIG_HOME/opencode" file
+  if [ -f "$dir/opencode.jsonc" ] && [ ! -f "$dir/opencode.json" ]; then file="$dir/opencode.jsonc"; else file="$dir/opencode.json"; fi
+  file_agent opencode "$file" "$OPENCODE_LAYOUT"
+}
+
+register_agy() {
+  file_agent mcpservers "$HOME/.gemini/config/mcp_config.json"
+}
+
+manual_hint() { # agent
+  case "$1" in
+    codex)    info "         Add to ${CODEX_HOME:-$HOME/.codex}/config.toml:"
+              info "           [mcp_servers.$SERVER_NAME]"
+              info "           command = \"$WRAPPER\""
+              info "           args = []" ;;
+    opencode) info "         Add to your OpenCode configuration, under \"mcp\" (or \"mcp\".\"servers\"):"
+              info "           \"$SERVER_NAME\": { \"type\": \"local\", \"command\": [\"$WRAPPER\"], \"enabled\": true }" ;;
+    agy)      info "         Add to ~/.gemini/config/mcp_config.json, under \"mcpServers\":"
+              info "           \"$SERVER_NAME\": { \"command\": \"$WRAPPER\", \"args\": [] }" ;;
+  esac
+}
+
+# --- main --------------------------------------------------------------------
+info "$PROGRAM $VERSION  —  remote: $TARGET, server name: $SERVER_NAME, agents: ${SELECTED[*]}"
+[ "$DRY_RUN" -eq 1 ] && info "${C_WARN}Dry run: nothing is changed on this computer.${C_OFF}"
+
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/scwc-setup.XXXXXX") || die "cannot create a temporary directory"
+
+if [ "$REMOVE" -eq 0 ]; then
+  check_remote
+  write_wrapper
+  if [ "$DRY_RUN" -eq 0 ]; then test_mcp; fi
+  if [ "$WITH_SKILLS" -eq 1 ]; then
+    fetch_skills
+    if [ "$DRY_RUN" -eq 0 ]; then
+      mkdir -p "$DATA_DIR" && printf '%s\n' "${SKILL_NAMES[@]}" >"$DATA_DIR/skills.list"
+    fi
+  fi
+fi
+
+step "Agents"
+for agent in "${SELECTED[@]}"; do
+  MCP_STATUS=""; SKILLS_STATUS="skipped"
+  if ! agent_present "$agent"; then
+    warn "$agent does not seem to be installed here; configuring it anyway, as asked"
+  fi
+  "register_$agent"; rc=$?
+  case $rc in
+    0) ok "$agent: MCP server: $MCP_STATUS" ;;
+    3) warn "$agent: MCP server: $MCP_STATUS"; manual_hint "$agent"; FAILED=1 ;;
+    *) err "$agent: MCP server: $MCP_STATUS"; FAILED=1 ;;
+  esac
+  if [ "$REMOVE" -eq 1 ]; then
+    remove_skills "$agent"; ok "$agent: skills: $SKILLS_STATUS"
+  elif [ "$WITH_SKILLS" -eq 1 ]; then
+    if install_skills "$agent"; then ok "$agent: skills: $SKILLS_STATUS"; else err "$agent: skills: $SKILLS_STATUS"; FAILED=1; fi
+  fi
+  RESULTS+=("$agent|$MCP_STATUS|$SKILLS_STATUS")
+done
+
+if [ "$REMOVE" -eq 1 ] && [ "$DRY_RUN" -eq 0 ]; then
+  rm -f "$WRAPPER" "$DATA_DIR/skills.list"
+  ok "wrapper removed"
+fi
+
+step "Summary"
+for r in "${RESULTS[@]}"; do
+  IFS='|' read -r a m s <<<"$r"
+  printf '  %-9s MCP: %s\n            skills: %s\n' "$a" "$m" "$s"
+done
+[ -d "$BACKUP_DIR" ] && info "  Earlier versions of what was changed are kept in $BACKUP_DIR"
+
+if [ "$REMOVE" -eq 0 ] && [ "$DRY_RUN" -eq 0 ]; then
+  cat <<EOF
+
+Next:
+  - Restart the agents (or reload their MCP servers) so they see "$SERVER_NAME".
+  - In Claude Code, /mcp lists the server and its tools.
+  - Files given to a tool are read on $TARGET: copy them there first (scp).
+  - Tools marked BILLABLE create paid Scaleway resources.
+EOF
+fi
+
+if [ "$FAILED" -ne 0 ]; then
+  err "finished, but not everything could be done (see above)"
+  exit 1
+fi
+exit 0
